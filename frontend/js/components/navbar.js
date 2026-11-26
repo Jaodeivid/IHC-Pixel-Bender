@@ -43,7 +43,7 @@ export function renderizarNavbar({ paginaAuth = false, rutaActiva = '', conBusca
          </button>
          <div class="usermenu__lista" id="userMenu" role="menu" aria-label="Cuenta" hidden>
            <a class="usermenu__item" role="menuitem" href="#/configuracion">Configuración</a>
-           <button class="usermenu__item" role="menuitem" type="button" id="logoutBtn">Cerrar sesión</button>
+           <button class="usermenu__item usermenu__item--danger" role="menuitem" type="button" id="logoutBtn">Cerrar sesión</button>
          </div>
        </div>`
     : `<a class="btn btn--sm btn--ghost" href="#/login">Iniciar sesión</a><a class="btn btn--sm" href="#/registro">Crear cuenta</a>`

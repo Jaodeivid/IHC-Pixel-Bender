@@ -107,6 +107,16 @@
   }
 }
 
+.usermenu__lista .usermenu__item--danger {
+  color: #ffffff;
+}
+
+.usermenu__lista .usermenu__item--danger:hover,
+.usermenu__lista .usermenu__item--danger:focus-visible {
+  background-color:#dc2626;
+  color: #ffffff;
+}
+
 /* ---------- Autocompletado ---------- */
 .autocompletar {
   position: relative;
