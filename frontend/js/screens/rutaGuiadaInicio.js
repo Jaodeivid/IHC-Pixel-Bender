@@ -47,7 +47,7 @@ export function montarRutaGuiadaInicio(vista) {
         </div>
 
         <div class="ruta-inicio__acciones">
-          <a class="btn" href="#/problema/4A?origen=ruta-guiada">
+          <a class="btn" href="#/problema/4A?reanudar=1">
             Empezar ruta guiada →
           </a>
           <a class="btn btn--ghost" href="#/problemas">
