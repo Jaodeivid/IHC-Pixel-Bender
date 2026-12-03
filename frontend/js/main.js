@@ -17,6 +17,7 @@ import { montarReset } from './screens/reset.js'
 import { montarProblemas } from './screens/problemas.js'
 import { montarProblema } from './screens/problema.js'
 import { montarConfiguracion } from './screens/configuracion.js'
+import { montarInicio, montarMiProgreso, montarRanking } from './screens/inicio.js'
 
 const app = document.getElementById('app')
 
@@ -102,6 +103,30 @@ if (!estaConfigurado) {
         protected: true,
         auth: true,
         renderizar: montarReset
+      },
+
+      inicio: {
+        title: 'Inicio',
+        protected: true,
+        renderizar: montarInicio
+      },
+
+      'ruta-guiada': {
+        title: 'Ruta guiada',
+        protected: true,
+        renderizar: () => navegar('problema/4A')
+      },
+
+      'mi-progreso': {
+        title: 'Mi progreso',
+        protected: true,
+        renderizar: montarMiProgreso
+      },
+
+      ranking: {
+        title: 'Ranking',
+        protected: true,
+        renderizar: montarRanking
       },
       // Públicas: los visitantes pueden ver el catálogo sin cuenta.
       problemas: { title: 'Problemas', renderizar: montarProblemas },
