@@ -10,7 +10,7 @@ let destinoPendiente = null
 export const destinoTrasLogin = () => {
   const destino = destinoPendiente
   destinoPendiente = null
-  return destino ?? 'problemas'
+  return destino ?? 'inicio'
 }
 
 /** "#/problema/4A/solucion?x=1" → { nombre:'problema', params:['4A','solucion'], query } */
@@ -62,14 +62,16 @@ export function iniciarRouter(rutas, { alCerrarSesion }) {
   function renderizarRuta() {
     const { nombre, params, query } = leerHash(rutas)
     // hasOwn evita que rutas como "#/constructor" o "#/__proto__" resuelvan a propiedades heredadas de Object.
-    if (!Object.hasOwn(rutas, nombre)) return navegar('problemas')
+    if (!Object.hasOwn(rutas, nombre)) {
+      return navegar(auth.user ? 'inicio' : 'problemas')
+    }
 
     const ruta = rutas[nombre]
     if (ruta.protected && !auth.user) {
       destinoPendiente = location.hash.replace(/^#\//, '')
       return navegar('login')
     }
-    if (ruta.guestOnly && auth.user) return navegar('problemas')
+    if (ruta.guestOnly && auth.user) return navegar('inicio')
 
     rutaActual = ruta
     rutaActiva = ruta.navActivo ?? nombre

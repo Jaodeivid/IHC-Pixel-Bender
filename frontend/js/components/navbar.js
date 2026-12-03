@@ -1,12 +1,15 @@
 import { auth } from '../state.js'
 import { escaparHtml } from '../utils/escape.js'
 import { temaActual, alternarTema } from '../utils/theme.js'
-import { enlazarAutocompletado } from './autocompletado.js'
 
 // Solo se muestran las secciones que ya existen. Para agregar una: { texto: 'Ranking', ruta: 'ranking' }
-const LINKS = [{ texto: 'Problemas', ruta: 'problemas' }]
-
-const ICON = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>`
+const LINKS = [
+  { texto: 'Inicio', ruta: 'inicio' },
+  { texto: 'Ruta guiada', ruta: 'ruta-guiada' },
+  { texto: 'Problemas', ruta: 'problemas' },
+  { texto: 'Mi progreso', ruta: 'mi-progreso' },
+  { texto: 'Ranking', ruta: 'ranking' }
+]
 
 const SVG = (contenido) =>
   `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${contenido}</svg>`
@@ -17,22 +20,17 @@ const SOL = SVG(
 const FLECHA = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`
 
 /** paginaAuth = true en login/registro/etc.: sin buscador ni menú (menos distracciones). */
-export function renderizarNavbar({ paginaAuth = false, rutaActiva = '', conBuscador = true } = {}) {
+export function renderizarNavbar({ paginaAuth = false, rutaActiva = '' } = {}) {
   const user = auth.user
   const nombre = user?.user_metadata?.username ?? user?.email ?? ''
-  const linksHtml = LINKS.map(({ texto, ruta }) => {
-    const activo = ruta === rutaActiva ? ' aria-current="page"' : ''
-    return `<a class="navbar__link" href="#/${ruta}"${activo}>${texto}</a>`
-  }).join('')
+  const linksVisibles = user ? LINKS : [{ texto: 'Problemas', ruta: 'problemas' }]
 
-  const buscador = `
-    <form class="search" role="search">
-      <button class="search__toggle" type="button" aria-label="Abrir búsqueda" aria-expanded="false">${ICON}</button>
-      <span class="search__icon" aria-hidden="true">${ICON}</span>
-      <input class="search__input" type="search" placeholder="Buscar" aria-label="Buscar problemas"
-             role="combobox" aria-expanded="false" aria-controls="navSug" aria-autocomplete="list" autocomplete="off">
-      <div class="sugerencias sugerencias--nav" id="navSug" hidden></div>
-    </form>`
+  const linksHtml = linksVisibles
+    .map(({ texto, ruta }) => {
+      const activo = ruta === rutaActiva ? ' aria-current="page"' : ''
+      return `<a class="navbar__link" href="#/${ruta}"${activo}>${texto}</a>`
+    })
+    .join('')
 
   const acciones = user
     ? `<div class="usermenu">
@@ -52,9 +50,8 @@ export function renderizarNavbar({ paginaAuth = false, rutaActiva = '', conBusca
 
   return `
     <header class="navbar">
-      <a class="navbar__brand" href="#/problemas">Code<span>forces</span></a>
+      <a class="navbar__brand" href="${user ? '#/inicio' : '#/problemas'}">Code<span>forces</span></a>
       <nav class="navbar__links" aria-label="Principal">${linksHtml}</nav>
-      ${paginaAuth || !conBuscador ? '' : buscador}
       <div class="navbar__actions">${paginaAuth ? '' : acciones}${botonTema}</div>
     </header>`
 }
@@ -111,39 +108,4 @@ export function enlazarNavbar(nav, { alCerrarSesion }) {
     document.addEventListener('click', fuera)
     quitarClicFuera = () => document.removeEventListener('click', fuera)
   }
-
-  // ---------- Buscador global: atajo a Problemas con autocompletado ----------
-  const buscador = nav.querySelector('.search')
-  if (!buscador) return
-  const toggle = buscador.querySelector('.search__toggle')
-  const input = buscador.querySelector('.search__input')
-  const panel = buscador.querySelector('.sugerencias')
-
-  const irABuscar = (texto) => {
-    const q = texto.trim()
-    location.hash = '#/problemas' + (q ? `?q=${encodeURIComponent(q)}` : '')
-  }
-  enlazarAutocompletado({ input, panel, alBuscar: irABuscar })
-  buscador.addEventListener('submit', (event) => {
-    event.preventDefault()
-    irABuscar(input.value)
-  })
-
-  // En pantallas pequeñas el buscador es un ícono que se abre sobre la barra.
-  const cerrar = () => {
-    buscador.classList.remove('is-open')
-    toggle.setAttribute('aria-expanded', 'false')
-  }
-  toggle.addEventListener('click', () => {
-    buscador.classList.add('is-open')
-    toggle.setAttribute('aria-expanded', 'true')
-    input.focus()
-  })
-  input.addEventListener('blur', () => setTimeout(cerrar, 200))
-  input.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') {
-      cerrar()
-      toggle.focus()
-    }
-  })
 }

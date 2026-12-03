@@ -2,7 +2,12 @@ import { obtenerProblema } from '../services/problemasService.js'
 import { escaparHtml } from '../utils/escape.js'
 import { crearRutaGuiada } from '../components/rutaGuiada.js'
 import { obtenerSolucionesDemostracion } from '../data/solucionesDemostracion.js'
-import { obtenerContenidoEstatico, renderizarPasoEstatico } from '../data/problemasContenidoEstatico.js'
+import {
+  obtenerContenidoEstatico,
+  renderizarPasoEstatico
+} from '../data/problemasContenidoEstatico.js'
+import { crearModalSalirRuta } from '../components/modalSalirRuta.js'
+import { crearCargaProblema, crearErrorProblema } from '../components/estadosProblema.js'
 
 const TABS = [
   { id: '', etiqueta: 'Enunciado' },
@@ -25,6 +30,7 @@ const leerProgresoRuta = (claveRuta) => {
 
     if (
       !progreso ||
+      (progreso.ultimoPaso !== undefined && !Number.isInteger(progreso.ultimoPaso)) ||
       !Number.isInteger(progreso.pasoEnunciado) ||
       !Number.isInteger(progreso.pasoSolucion) ||
       !['python', 'cpp', 'java'].includes(progreso.lenguaje)
@@ -32,11 +38,23 @@ const leerProgresoRuta = (claveRuta) => {
       return null
     }
 
+    const pasoEnunciado =
+      progreso.pasoEnunciado >= 1 && progreso.pasoEnunciado <= 2 ? progreso.pasoEnunciado : 1
+
+    const pasoSolucion =
+      progreso.pasoSolucion >= 3 && progreso.pasoSolucion <= 5 ? progreso.pasoSolucion : 3
+
+    const ultimoPaso =
+      progreso.ultimoPaso >= 1 && progreso.ultimoPaso <= 5
+        ? progreso.ultimoPaso
+        : pasoSolucion >= 4
+          ? pasoSolucion
+          : pasoEnunciado
+
     return {
-      pasoEnunciado:
-        progreso.pasoEnunciado >= 1 && progreso.pasoEnunciado <= 2 ? progreso.pasoEnunciado : 1,
-      pasoSolucion:
-        progreso.pasoSolucion >= 3 && progreso.pasoSolucion <= 5 ? progreso.pasoSolucion : 3,
+      pasoEnunciado,
+      pasoSolucion,
+      ultimoPaso,
       lenguaje: progreso.lenguaje
     }
   } catch {
@@ -71,8 +89,25 @@ export function montarProblema(vista, { params }) {
 
   transicionPendiente = null
 
-  vista.innerHTML = `<main class="problema"><p class="field__msg">Cargando problema…</p></main>`
+  vista.innerHTML = `<main class="problema">${crearCargaProblema()}</main>`
   const main = vista.querySelector('main')
+  main.addEventListener('click', (evento) => {
+    const boton = evento.target.closest('[data-problema-accion="reintentar"]')
+
+    if (!boton || !main.contains(boton)) return
+
+    montarProblema(vista, { params })
+  })
+  vista.insertAdjacentHTML('beforeend', crearModalSalirRuta())
+  const modalSalir = vista.querySelector('.modal-salir-ruta')
+
+  modalSalir.addEventListener('click', (evento) => {
+    const accion = evento.target.closest('[data-modal-accion]')?.dataset.modalAccion
+
+    if (accion === 'cerrar' || accion === 'continuar') {
+      modalSalir.close()
+    }
+  })
 
   const noEncontrado = (mensaje) => {
     main.innerHTML = `
@@ -86,80 +121,104 @@ export function montarProblema(vista, { params }) {
       <p><a class="btn btn--sm" href="#/problemas">Ver todos los problemas</a></p>`
   }
 
-  obtenerProblema(codigo).then(({ data, error }) => {
-    if (!main.isConnected) return
+  obtenerProblema(codigo)
+    .then(({ data, error }) => {
+      if (!main.isConnected) return
 
-    if (error) {
-      return noEncontrado({
-        titulo: 'No pudimos cargar el problema',
-        texto: 'Revisa tu conexión e inténtalo de nuevo.'
-      })
-    }
-
-    if (!data) {
-      return noEncontrado({
-        titulo: 'Ese problema no existe',
-        texto: `No encontramos «${escaparHtml(codigoCrudo)}». Búscalo en el catálogo.`
-      })
-    }
-
-    document.title = `${data.code} · ${data.title} | Codeforces`
-
-    const base = `#/problema/${encodeURIComponent(data.code)}`
-    const etiquetas = (data.problem_tags ?? []).map((pt) => pt.tags).filter(Boolean)
-    const ejemplos = [...(data.problem_examples ?? [])].sort((a, b) => a.position - b.position)
-    const titulo = `${escaparHtml(letra(data.code))}. ${escaparHtml(data.title)}`
-    const soluciones = obtenerSolucionesDemostracion(data.code)
-    const contenidoEstatico = obtenerContenidoEstatico(data.code)
-    const claveProgresoRuta = CLAVE_RUTA(data.code.toUpperCase())
-    const lenguajeInicial = 'python'
-    const solucionInicial = soluciones?.[lenguajeInicial]
-    const esSandia = data.code.toUpperCase() === '4A'
-    const maximoPaso = esSandia ? 5 : 3
-    const esProblemaGuiado = esSandia || Boolean(contenidoEstatico)
-    const mostrarRuta = esProblemaGuiado && seccion !== 'discusion'
-
-    const progresoGuardado = esProblemaGuiado ? leerProgresoRuta(claveProgresoRuta) : null
-
-    const progresoRuta = progresoGuardado ?? {
-      pasoEnunciado: 1,
-      pasoSolucion: 3,
-      lenguaje: lenguajeInicial
-    }
-
-    let lenguajeSeleccionado = progresoRuta.lenguaje
-
-    let pasoActual = seccion === 'solucion' ? progresoRuta.pasoSolucion : progresoRuta.pasoEnunciado
-
-    if (
-      mostrarRuta &&
-      pasoTransicion !== null &&
-      ((seccion === '' && pasoTransicion <= 2) ||
-        (seccion === 'solucion' && pasoTransicion >= 3 && pasoTransicion <= 5))
-    ) {
-      pasoActual = pasoTransicion
-    }
-
-    const guardarEstadoActual = () => {
-      if (!esProblemaGuiado) return
-
-      if (seccion === '') {
-        progresoRuta.pasoEnunciado = pasoActual
+      if (error) {
+        main.innerHTML = crearErrorProblema()
+        return
       }
 
-      if (seccion === 'solucion') {
-        progresoRuta.pasoSolucion = pasoActual
+      if (!data) {
+        return noEncontrado({
+          titulo: 'Ese problema no existe',
+          texto: `No encontramos «${escaparHtml(codigoCrudo)}». Búscalo en el catálogo.`
+        })
       }
 
-      progresoRuta.lenguaje = lenguajeSeleccionado
-      guardarProgresoRuta(progresoRuta, claveProgresoRuta)
-    }
+      document.title = `${data.code} · ${data.title} | Codeforces`
 
-    if (mostrarRuta) {
-      guardarEstadoActual()
-    }
+      const base = `#/problema/${encodeURIComponent(data.code)}`
+      const etiquetas = (data.problem_tags ?? []).map((pt) => pt.tags).filter(Boolean)
+      const ejemplos = [...(data.problem_examples ?? [])].sort((a, b) => a.position - b.position)
+      const titulo = `${escaparHtml(letra(data.code))}. ${escaparHtml(data.title)}`
+      const soluciones = obtenerSolucionesDemostracion(data.code)
+      const contenidoEstatico = obtenerContenidoEstatico(data.code)
+      const claveProgresoRuta = CLAVE_RUTA(data.code.toUpperCase())
+      modalSalir.addEventListener('click', (evento) => {
+        if (evento.target.closest('[data-modal-accion="guardar"]')) {
+          modalSalir.close()
+          transicionPendiente = null
+          window.location.hash = '#/ruta-guiada'
+        }
+      })
+      const lenguajeInicial = 'python'
+      const solucionInicial = soluciones?.[lenguajeInicial]
+      const esSandia = data.code.toUpperCase() === '4A'
+      const maximoPaso = esSandia ? 5 : 3
+      const esProblemaGuiado = esSandia || Boolean(contenidoEstatico)
+      const mostrarRuta = esProblemaGuiado && seccion !== 'discusion'
 
-    const proximamente = (texto) => `
+      const progresoGuardado = esProblemaGuiado ? leerProgresoRuta(claveProgresoRuta) : null
+
+      const progresoRuta = progresoGuardado ?? {
+        pasoEnunciado: 1,
+        pasoSolucion: 3,
+        ultimoPaso: 1,
+        lenguaje: lenguajeInicial
+      }
+
+      let lenguajeSeleccionado = progresoRuta.lenguaje
+
+      let pasoActual =
+        seccion === 'solucion' ? progresoRuta.pasoSolucion : progresoRuta.pasoEnunciado
+
+      const reanudarRuta = window.location.hash.includes('reanudar=1')
+
+      if (mostrarRuta && reanudarRuta && progresoGuardado && pasoTransicion === null) {
+        const pasoGuardado = Math.min(progresoRuta.ultimoPaso, maximoPaso)
+        const seccionGuardada = pasoGuardado >= 3 ? 'solucion' : ''
+
+        if (seccionGuardada !== seccion) {
+          transicionPendiente = {
+            codigo,
+            seccion: seccionGuardada,
+            paso: pasoGuardado
+          }
+
+          window.location.hash = `${base}${seccionGuardada ? '/solucion' : ''}`
+          return
+        }
+
+        pasoActual = pasoGuardado
+      }
+
+      if (
+        mostrarRuta &&
+        pasoTransicion !== null &&
+        ((seccion === '' && pasoTransicion <= 2) ||
+          (seccion === 'solucion' && pasoTransicion >= 3 && pasoTransicion <= 5))
+      ) {
+        pasoActual = pasoTransicion
+      }
+
+      const guardarEstadoActual = () => {
+        if (!esProblemaGuiado) return
+
+        if (seccion === '') {
+          progresoRuta.pasoEnunciado = pasoActual
+        }
+
+        if (seccion === 'solucion') {
+          progresoRuta.pasoSolucion = pasoActual
+        }
+        progresoRuta.ultimoPaso = pasoActual
+        progresoRuta.lenguaje = lenguajeSeleccionado
+        guardarProgresoRuta(progresoRuta, claveProgresoRuta)
+      }
+
+      const proximamente = (texto) => `
       <div class="banner banner--warning">
         <span class="banner__icon" aria-hidden="true">!</span>
         <div class="banner__body">
@@ -168,7 +227,7 @@ export function montarProblema(vista, { params }) {
         </div>
       </div>`
 
-    const contenidoEnunciadoOriginal = `
+      const contenidoEnunciadoOriginal = `
       <h1 class="problema__titulo">${titulo}</h1>
       ${data.summary ? `<p class="problema__resumen">${escaparHtml(data.summary)}</p>` : ''}
       <h2 class="problema__h2">Enunciado</h2>
@@ -186,9 +245,10 @@ export function montarProblema(vista, { params }) {
       </div>
 
       <h2 class="problema__h2">Ejemplo</h2>
-      ${ejemplos
-        .map(
-          (e, i) => `
+      ${
+        ejemplos
+          .map(
+            (e, i) => `
             <section class="ejemplo" aria-label="Ejemplo ${i + 1}">
               <h3 class="ejemplo__titulo">Ejemplo ${i + 1}</h3>
               <div class="ejemplo__par">
@@ -203,14 +263,16 @@ export function montarProblema(vista, { params }) {
               </div>
               ${e.explanation ? `<p class="ejemplo__exp">${escaparHtml(e.explanation)}</p>` : ''}
             </section>`
-        )
-        .join('') || '<p class="problema__texto">No hay ejemplos registrados para este problema.</p>'}`
+          )
+          .join('') ||
+        '<p class="problema__texto">No hay ejemplos registrados para este problema.</p>'
+      }`
 
-    const contenidoEnunciado = contenidoEstatico
-      ? `<h1 class="problema__titulo">${titulo}</h1>${renderizarPasoEstatico(data, 1, escaparHtml)}`
-      : contenidoEnunciadoOriginal
+      const contenidoEnunciado = contenidoEstatico
+        ? `<h1 class="problema__titulo">${titulo}</h1>${renderizarPasoEstatico(data, 1, escaparHtml)}`
+        : contenidoEnunciadoOriginal
 
-    const contenidoEntenderOriginal = `
+      const contenidoEntenderOriginal = `
       <h1 class="problema__titulo">${titulo}</h1>
       <h2 class="problema__h2">Entender el problema</h2>
       <p class="problema__texto">
@@ -262,11 +324,11 @@ export function montarProblema(vista, { params }) {
         corresponde mostrar YES o NO.
       </p>`
 
-    const contenidoEntender = contenidoEstatico
-      ? `<h1 class="problema__titulo">${titulo}</h1>${renderizarPasoEstatico(data, 2, escaparHtml)}`
-      : contenidoEntenderOriginal
+      const contenidoEntender = contenidoEstatico
+        ? `<h1 class="problema__titulo">${titulo}</h1>${renderizarPasoEstatico(data, 2, escaparHtml)}`
+        : contenidoEntenderOriginal
 
-    const contenidoDisenarOriginal = `
+      const contenidoDisenarOriginal = `
       <h1 class="problema__titulo">${titulo}</h1>
       <h2 class="problema__h2">Diseñar la solución</h2>
       <p class="problema__texto">
@@ -315,11 +377,11 @@ export function montarProblema(vista, { params }) {
         </p>
       </section>`
 
-    const contenidoDisenar = contenidoEstatico
-      ? `<h1 class="problema__titulo">${titulo}</h1>${renderizarPasoEstatico(data, 3, escaparHtml)}`
-      : contenidoDisenarOriginal
+      const contenidoDisenar = contenidoEstatico
+        ? `<h1 class="problema__titulo">${titulo}</h1>${renderizarPasoEstatico(data, 3, escaparHtml)}`
+        : contenidoDisenarOriginal
 
-    const contenidoImplementar = `
+      const contenidoImplementar = `
         <h1 class="problema__titulo">${titulo}</h1>
         <h2 class="problema__h2">Implementar</h2>
         <p class="problema__texto">
@@ -380,11 +442,11 @@ export function montarProblema(vista, { params }) {
         guiada para observar la evaluación simulada y su veredicto.
       </p>`
 
-    const crearContenidoVeredicto = () => {
-      const solucion = soluciones?.[lenguajeSeleccionado] ?? solucionInicial
-      const nombreLenguaje = escaparHtml(solucion?.nombre ?? 'Python 3')
+      const crearContenidoVeredicto = () => {
+        const solucion = soluciones?.[lenguajeSeleccionado] ?? solucionInicial
+        const nombreLenguaje = escaparHtml(solucion?.nombre ?? 'Python 3')
 
-      return `
+        return `
         <h1 class="problema__titulo">${titulo}</h1>
         <h2 class="problema__h2">Veredicto del juez</h2>
 
@@ -506,26 +568,26 @@ export function montarProblema(vista, { params }) {
           </p>
         </section>
       `
-    }
+      }
 
-    const contenidoSolucion = esProblemaGuiado
-      ? pasoActual === 5 && data.code.toUpperCase() === '4A'
-        ? crearContenidoVeredicto()
-        : pasoActual === 4 && data.code.toUpperCase() === '4A'
-          ? contenidoImplementar
-          : contenidoDisenar
-      : `
+      const contenidoSolucion = esProblemaGuiado
+        ? pasoActual === 5 && data.code.toUpperCase() === '4A'
+          ? crearContenidoVeredicto()
+          : pasoActual === 4 && data.code.toUpperCase() === '4A'
+            ? contenidoImplementar
+            : contenidoDisenar
+        : `
         <h1 class="problema__titulo">Solución explicada</h1>
         ${proximamente('La demostración de la solución estará disponible próximamente.')}`
-    const contenido = {
-      '': esProblemaGuiado && pasoActual === 2 ? contenidoEntender : contenidoEnunciado,
-      solucion: contenidoSolucion,
-      discusion: `
+      const contenido = {
+        '': esProblemaGuiado && pasoActual === 2 ? contenidoEntender : contenidoEnunciado,
+        solucion: contenidoSolucion,
+        discusion: `
         <h1 class="problema__titulo">Discusión</h1>
         ${proximamente('Aquí podrás comentar el problema con otros usuarios.')}`
-    }[seccion]
+      }[seccion]
 
-    main.innerHTML = `
+      main.innerHTML = `
       <nav class="migas" aria-label="Ruta de navegación">
         <a href="#/problemas">Problemas</a>
         <span aria-hidden="true">/</span>
@@ -551,196 +613,225 @@ export function montarProblema(vista, { params }) {
         </article>
 
         <div class="problema__laterales">
-          <aside class="lateral" aria-label="Datos del problema">
-            <h2 class="lateral__titulo">Datos del problema</h2>
+          <details class="lateral datos-problema">
+            <summary class="datos-problema__cabecera">
+              <span>Datos del problema</span>
+              <span class="datos-problema__flecha" aria-hidden="true">⌄</span>
+            </summary>
 
-            <dl class="lateral__datos">
-              <div>
-                <dt>Dificultad</dt>
-                <dd>${data.rating}</dd>
-              </div>
-              <div>
-                <dt>Tiempo límite</dt>
-                <dd>${data.time_limit_ms / 1000} s</dd>
-              </div>
-              <div>
-                <dt>Memoria</dt>
-                <dd>${data.memory_limit_mb} MB</dd>
-              </div>
-              <div>
-                <dt>Etiquetas</dt>
-                <dd>${
-                  etiquetas.length
-                    ? etiquetas
-                        .map(
-                          (t) =>
-                            `<a class="etiqueta" href="#/problemas?tag=${encodeURIComponent(t.slug)}">${escaparHtml(t.name)}</a>`
-                        )
-                        .join(' ')
-                    : '—'
-                }</dd>
-              </div>
-            </dl>
+            <div class="datos-problema__contenido">
+              <dl class="lateral__datos">
+                <div>
+                  <dt>Dificultad</dt>
+                  <dd>${data.rating}</dd>
+                </div>
+                <div>
+                  <dt>Tiempo límite</dt>
+                  <dd>${data.time_limit_ms / 1000} s</dd>
+                </div>
+                <div>
+                  <dt>Memoria</dt>
+                  <dd>${data.memory_limit_mb} MB</dd>
+                </div>
+                <div>
+                  <dt>Etiquetas</dt>
+                  <dd>${
+                    etiquetas.length
+                      ? etiquetas
+                          .map(
+                            (t) =>
+                              `<a class="etiqueta" href="#/problemas?tag=${encodeURIComponent(t.slug)}">${escaparHtml(t.name)}</a>`
+                          )
+                          .join(' ')
+                      : '—'
+                  }</dd>
+                </div>
+              </dl>
 
-            <p class="lateral__nota">
-              El envío real de soluciones no está disponible.
-              Puedes observar una simulación mediante la ruta guiada.
-            </p>
-            <a class="btn btn--sm btn--ghost" href="#/problemas">Volver a problemas</a>
-          </aside>
+              <p class="lateral__nota">
+                El envío real de soluciones no está disponible.
+                Puedes observar una simulación mediante la ruta guiada.
+              </p>
+
+              <a class="btn btn--sm btn--ghost" href="#/problemas">
+                Volver a problemas
+              </a>
+            </div>
+          </details>
 
           ${mostrarRuta ? crearRutaGuiada(pasoActual, maximoPaso) : ''}
         </div>
       </div>`
 
-    const configurarSelectorLenguaje = () => {
-      const selector = main.querySelector('#lenguajeDemostracion')
-      if (!selector || !soluciones) return
+      const configurarSelectorLenguaje = () => {
+        const selector = main.querySelector('#lenguajeDemostracion')
+        if (!selector || !soluciones) return
 
-      selector.addEventListener('change', () => {
-        const solucion = soluciones[selector.value]
-        if (!solucion) return
-        lenguajeSeleccionado = selector.value
-        guardarEstadoActual()
+        selector.addEventListener('change', () => {
+          const solucion = soluciones[selector.value]
+          if (!solucion) return
+          lenguajeSeleccionado = selector.value
+          guardarEstadoActual()
 
+          const tituloCodigo = main.querySelector('#tituloCodigoResuelto')
+          const bloque = main.querySelector('#codigoDemostracion')
+          const pre = bloque?.closest('pre')
+
+          if (!tituloCodigo || !bloque || !pre) return
+
+          tituloCodigo.textContent = `Solución en ${solucion.nombre}`
+          pre.className = `language-${solucion.prism}`
+          bloque.className = `language-${solucion.prism}`
+          bloque.textContent = solucion.codigo
+
+          window.Prism?.highlightElement(bloque)
+        })
+      }
+
+      if (mostrarRuta && pasoActual === 4 && data.code.toUpperCase() === '4A') {
+        const selector = main.querySelector('#lenguajeDemostracion')
+        const solucion = soluciones?.[lenguajeSeleccionado]
         const tituloCodigo = main.querySelector('#tituloCodigoResuelto')
         const bloque = main.querySelector('#codigoDemostracion')
         const pre = bloque?.closest('pre')
 
-        if (!tituloCodigo || !bloque || !pre) return
+        if (selector) {
+          selector.value = lenguajeSeleccionado
+        }
 
-        tituloCodigo.textContent = `Solución en ${solucion.nombre}`
-        pre.className = `language-${solucion.prism}`
-        bloque.className = `language-${solucion.prism}`
-        bloque.textContent = solucion.codigo
+        if (solucion && tituloCodigo && bloque && pre) {
+          tituloCodigo.textContent = `Solución en ${solucion.nombre}`
+          pre.className = `language-${solucion.prism}`
+          bloque.className = `language-${solucion.prism}`
+          bloque.textContent = solucion.codigo
+        }
 
-        window.Prism?.highlightElement(bloque)
+        window.Prism?.highlightAllUnder(main)
+        configurarSelectorLenguaje()
+      }
+
+      if (!mostrarRuta) return
+
+      const actualizarPaso = (nuevoPaso) => {
+        if (nuevoPaso < 1 || nuevoPaso > maximoPaso || !main.isConnected) return
+
+        const nuevaSeccion = nuevoPaso >= 3 ? 'solucion' : ''
+
+        if (nuevaSeccion !== seccion) {
+          progresoRuta.ultimoPaso = nuevoPaso
+
+          if (nuevaSeccion === 'solucion') {
+            progresoRuta.pasoSolucion = nuevoPaso
+          } else {
+            progresoRuta.pasoEnunciado = nuevoPaso
+          }
+
+          progresoRuta.lenguaje = lenguajeSeleccionado
+          guardarProgresoRuta(progresoRuta, claveProgresoRuta)
+
+          transicionPendiente = {
+            codigo,
+            seccion: nuevaSeccion,
+            paso: nuevoPaso
+          }
+
+          window.location.hash = `${base}${nuevaSeccion ? '/' + nuevaSeccion : ''}`
+          return
+        }
+
+        if (nuevaSeccion === 'solucion') {
+          progresoRuta.pasoSolucion = nuevoPaso
+        } else {
+          progresoRuta.pasoEnunciado = nuevoPaso
+        }
+        progresoRuta.ultimoPaso = nuevoPaso
+        progresoRuta.lenguaje = lenguajeSeleccionado
+        guardarProgresoRuta(progresoRuta, claveProgresoRuta)
+
+        pasoActual = nuevoPaso
+        guardarEstadoActual()
+
+        const articulo = main.querySelector('.problema__contenido')
+
+        if (seccion === '') {
+          articulo.innerHTML = pasoActual === 1 ? contenidoEnunciado : contenidoEntender
+        } else if (seccion === 'solucion') {
+          articulo.innerHTML =
+            pasoActual === 3
+              ? contenidoDisenar
+              : pasoActual === 4 && data.code.toUpperCase() === '4A'
+                ? contenidoImplementar
+                : pasoActual === 5 && data.code.toUpperCase() === '4A'
+                  ? crearContenidoVeredicto()
+                  : contenidoDisenar
+
+          if (pasoActual === 4 && data.code.toUpperCase() === '4A') {
+            const selector = articulo.querySelector('#lenguajeDemostracion')
+
+            if (selector) {
+              selector.value = lenguajeSeleccionado
+            }
+
+            const solucion = soluciones?.[lenguajeSeleccionado]
+            const tituloCodigo = articulo.querySelector('#tituloCodigoResuelto')
+            const bloque = articulo.querySelector('#codigoDemostracion')
+            const pre = bloque?.closest('pre')
+
+            if (solucion && tituloCodigo && bloque && pre) {
+              tituloCodigo.textContent = `Solución en ${solucion.nombre}`
+              pre.className = `language-${solucion.prism}`
+              bloque.className = `language-${solucion.prism}`
+              bloque.textContent = solucion.codigo
+            }
+
+            window.Prism?.highlightAllUnder(articulo)
+            configurarSelectorLenguaje()
+          }
+        }
+
+        const panelAnterior = main.querySelector('.ruta-guiada')
+
+        if (panelAnterior) {
+          panelAnterior.outerHTML = crearRutaGuiada(pasoActual, maximoPaso)
+        }
+      }
+
+      main.addEventListener('click', (evento) => {
+        const boton = evento.target.closest('[data-ruta-accion]')
+        if (!boton || !main.contains(boton) || boton.disabled) return
+
+        const accion = boton.dataset.rutaAccion
+
+        if (accion === 'anterior') {
+          actualizarPaso(pasoActual - 1)
+          return
+        }
+
+        if (accion === 'siguiente' && pasoActual < maximoPaso) {
+          actualizarPaso(pasoActual + 1)
+          return
+        }
+
+        if (accion === 'enviar' && pasoActual === 4 && data.code.toUpperCase() === '4A') {
+          actualizarPaso(5)
+          return
+        }
+
+        if (accion === 'salir') {
+          guardarEstadoActual()
+          modalSalir.showModal()
+          return
+        }
+
+        if (accion === 'finalizar') {
+          limpiarProgresoRuta(claveProgresoRuta)
+          transicionPendiente = null
+          window.location.hash = '#/ruta-guiada'
+        }
       })
-    }
-
-    if (mostrarRuta && pasoActual === 4 && data.code.toUpperCase() === '4A') {
-      const selector = main.querySelector('#lenguajeDemostracion')
-      const solucion = soluciones?.[lenguajeSeleccionado]
-      const tituloCodigo = main.querySelector('#tituloCodigoResuelto')
-      const bloque = main.querySelector('#codigoDemostracion')
-      const pre = bloque?.closest('pre')
-
-      if (selector) {
-        selector.value = lenguajeSeleccionado
-      }
-
-      if (solucion && tituloCodigo && bloque && pre) {
-        tituloCodigo.textContent = `Solución en ${solucion.nombre}`
-        pre.className = `language-${solucion.prism}`
-        bloque.className = `language-${solucion.prism}`
-        bloque.textContent = solucion.codigo
-      }
-
-      window.Prism?.highlightAllUnder(main)
-      configurarSelectorLenguaje()
-    }
-
-    if (!mostrarRuta) return
-
-    const actualizarPaso = (nuevoPaso) => {
-      if (nuevoPaso < 1 || nuevoPaso > maximoPaso || !main.isConnected) return
-
-      const nuevaSeccion = nuevoPaso >= 3 ? 'solucion' : ''
-
-      if (nuevaSeccion !== seccion) {
-        transicionPendiente = {
-          codigo,
-          seccion: nuevaSeccion,
-          paso: nuevoPaso
-        }
-
-        window.location.hash = `${base}${nuevaSeccion ? '/' + nuevaSeccion : ''}`
-        return
-      }
-
-      if (nuevaSeccion === 'solucion') {
-        progresoRuta.pasoSolucion = nuevoPaso
-      } else {
-        progresoRuta.pasoEnunciado = nuevoPaso
-      }
-
-      progresoRuta.lenguaje = lenguajeSeleccionado
-      guardarProgresoRuta(progresoRuta, claveProgresoRuta)
-
-      pasoActual = nuevoPaso
-      guardarEstadoActual()
-
-      const articulo = main.querySelector('.problema__contenido')
-
-      if (seccion === '') {
-        articulo.innerHTML = pasoActual === 1 ? contenidoEnunciado : contenidoEntender
-      } else if (seccion === 'solucion') {
-        articulo.innerHTML =
-          pasoActual === 3
-            ? contenidoDisenar
-            : pasoActual === 4 && data.code.toUpperCase() === '4A'
-              ? contenidoImplementar
-              : pasoActual === 5 && data.code.toUpperCase() === '4A'
-                ? crearContenidoVeredicto()
-                : contenidoDisenar
-
-        if (pasoActual === 4 && data.code.toUpperCase() === '4A') {
-          const selector = articulo.querySelector('#lenguajeDemostracion')
-
-          if (selector) {
-            selector.value = lenguajeSeleccionado
-          }
-
-          const solucion = soluciones?.[lenguajeSeleccionado]
-          const tituloCodigo = articulo.querySelector('#tituloCodigoResuelto')
-          const bloque = articulo.querySelector('#codigoDemostracion')
-          const pre = bloque?.closest('pre')
-
-          if (solucion && tituloCodigo && bloque && pre) {
-            tituloCodigo.textContent = `Solución en ${solucion.nombre}`
-            pre.className = `language-${solucion.prism}`
-            bloque.className = `language-${solucion.prism}`
-            bloque.textContent = solucion.codigo
-          }
-
-          window.Prism?.highlightAllUnder(articulo)
-          configurarSelectorLenguaje()
-        }
-      }
-
-      const panelAnterior = main.querySelector('.ruta-guiada')
-
-      if (panelAnterior) {
-        panelAnterior.outerHTML = crearRutaGuiada(pasoActual, maximoPaso)
-      }
-    }
-
-    main.addEventListener('click', (evento) => {
-      const boton = evento.target.closest('[data-ruta-accion]')
-      if (!boton || !main.contains(boton) || boton.disabled) return
-
-      const accion = boton.dataset.rutaAccion
-
-      if (accion === 'anterior') {
-        actualizarPaso(pasoActual - 1)
-        return
-      }
-
-      if (accion === 'siguiente' && pasoActual < maximoPaso) {
-        actualizarPaso(pasoActual + 1)
-        return
-      }
-
-      if (accion === 'enviar' && pasoActual === 4 && data.code.toUpperCase() === '4A') {
-        actualizarPaso(5)
-        return
-      }
-
-      if (accion === 'finalizar' || accion === 'salir') {
-        limpiarProgresoRuta(claveProgresoRuta)
-        transicionPendiente = null
-        window.location.hash = '#/problemas'
-      }
     })
-  })
+    .catch(() => {
+      if (!main.isConnected) return
+      main.innerHTML = crearErrorProblema()
+    })
 }
