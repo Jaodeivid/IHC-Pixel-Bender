@@ -6,21 +6,73 @@
 }
 
 .ruta-guiada {
-  display: grid;
-  align-content: start;
-  gap: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+  min-height: 420px;
   padding: 20px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  background: var(--bg);
+  background: var(--cyan-soft);
+}
+
+.ruta-guiada__encabezado {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ruta-guiada__icono {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--teal);
+}
+
+.ruta-guiada__icono svg {
+  width: 20px;
+  height: 20px;
+}
+
+.ruta-guiada__etiqueta {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--teal);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.ruta-guiada__titulo {
+  margin: 0;
+  color: var(--title);
+  font-size: 0.95rem;
+  font-weight: 700;
 }
 
 .ruta-guiada__progreso {
   display: grid;
+  gap: 9px;
+}
+
+.ruta-guiada__progreso-texto {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
   gap: 10px;
-  font-size: var(--fs-small);
+  color: var(--title);
+  font-size: 0.8rem;
   font-weight: 700;
-  color: var(--teal);
+}
+
+.ruta-guiada__progreso-texto span:last-child {
+  color: var(--muted);
+  font-weight: 500;
 }
 
 .ruta-guiada__barra {
@@ -35,42 +87,124 @@
   height: 100%;
   border-radius: inherit;
   background: var(--teal);
+  transition: width 0.25s ease;
 }
 
-.ruta-guiada__informacion {
+.ruta-guiada__lista {
   display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ruta-guiada__paso {
+  display: flex;
+  align-items: center;
   gap: 10px;
+  min-width: 0;
+  padding: 9px 10px;
+  border: 1px solid transparent;
+  border-radius: 9px;
 }
 
-.ruta-guiada__titulo {
-  margin: 0;
-  font-size: 1rem;
-  font-weight: 700;
-  color: var(--title);
-}
-
-.ruta-guiada__informacion p,
-.ruta-guiada__indicacion {
-  margin: 0;
-  font-size: var(--fs-small);
-  line-height: 1.6;
-}
-
-.ruta-guiada__indicacion {
+.ruta-guiada__numero {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 25px;
+  height: 25px;
+  border: 1px solid var(--input-border);
+  border-radius: 50%;
   color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.ruta-guiada__numero svg {
+  width: 15px;
+  height: 15px;
+}
+
+.ruta-guiada__paso-texto {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ruta-guiada__paso-texto strong {
+  color: var(--title);
+  font-size: 0.8rem;
+  line-height: 1.3;
+}
+
+.ruta-guiada__paso-texto small {
+  color: var(--muted);
+  font-size: 0.72rem;
+  line-height: 1.35;
+}
+
+.ruta-guiada__paso--actual {
+  border-color: var(--line);
+  background: var(--surface);
+}
+
+.ruta-guiada__paso--actual .ruta-guiada__numero {
+  border-color: var(--teal);
+  background: var(--teal);
+  color: var(--bg);
+}
+
+.ruta-guiada__paso--completado {
+  border-color: #16824d;
+  background: #16824d;
+}
+
+.ruta-guiada__paso--completado .ruta-guiada__numero {
+  border-color: #ffffff;
+  background: #ffffff;
+  color: #16824d;
+}
+
+.ruta-guiada__paso--completado .ruta-guiada__paso-texto strong,
+.ruta-guiada__paso--completado .ruta-guiada__paso-texto small {
+  color: #ffffff;
+}
+
+.ruta-guiada__inferior {
+  display: grid;
+  gap: 12px;
+  margin-top: auto;
+}
+
+.ruta-guiada__aviso {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+.ruta-guiada__aviso svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  margin-top: 2px;
 }
 
 .ruta-guiada__acciones {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
-  gap: 10px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 8px;
 }
 
 .ruta-guiada__acciones .btn {
   width: 100%;
   min-width: 0;
   padding-inline: 8px;
-  font-size: 0.8125rem;
+  font-size: 0.78rem;
 }
 
 .ruta-guiada__salir {
@@ -80,8 +214,13 @@
   background: transparent;
   color: var(--muted);
   font: inherit;
-  font-size: 0.8125rem;
+  font-size: 0.8rem;
   text-decoration: underline;
+  cursor: pointer;
+}
+
+.ruta-guiada__salir:hover {
+  color: var(--teal);
 }
 
 @media (max-width: 860px) {
@@ -90,6 +229,13 @@
   }
 
   .ruta-guiada {
+    min-height: 0;
     padding: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ruta-guiada__avance {
+    transition: none;
   }
 }

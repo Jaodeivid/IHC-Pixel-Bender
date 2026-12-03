@@ -2,7 +2,10 @@ import { obtenerProblema } from '../services/problemasService.js'
 import { escaparHtml } from '../utils/escape.js'
 import { crearRutaGuiada } from '../components/rutaGuiada.js'
 import { obtenerSolucionesDemostracion } from '../data/solucionesDemostracion.js'
-import { obtenerContenidoEstatico, renderizarPasoEstatico } from '../data/problemasContenidoEstatico.js'
+import {
+  obtenerContenidoEstatico,
+  renderizarPasoEstatico
+} from '../data/problemasContenidoEstatico.js'
 
 const TABS = [
   { id: '', etiqueta: 'Enunciado' },
@@ -186,9 +189,10 @@ export function montarProblema(vista, { params }) {
       </div>
 
       <h2 class="problema__h2">Ejemplo</h2>
-      ${ejemplos
-        .map(
-          (e, i) => `
+      ${
+        ejemplos
+          .map(
+            (e, i) => `
             <section class="ejemplo" aria-label="Ejemplo ${i + 1}">
               <h3 class="ejemplo__titulo">Ejemplo ${i + 1}</h3>
               <div class="ejemplo__par">
@@ -203,8 +207,10 @@ export function montarProblema(vista, { params }) {
               </div>
               ${e.explanation ? `<p class="ejemplo__exp">${escaparHtml(e.explanation)}</p>` : ''}
             </section>`
-        )
-        .join('') || '<p class="problema__texto">No hay ejemplos registrados para este problema.</p>'}`
+          )
+          .join('') ||
+        '<p class="problema__texto">No hay ejemplos registrados para este problema.</p>'
+      }`
 
     const contenidoEnunciado = contenidoEstatico
       ? `<h1 class="problema__titulo">${titulo}</h1>${renderizarPasoEstatico(data, 1, escaparHtml)}`
@@ -551,43 +557,51 @@ export function montarProblema(vista, { params }) {
         </article>
 
         <div class="problema__laterales">
-          <aside class="lateral" aria-label="Datos del problema">
-            <h2 class="lateral__titulo">Datos del problema</h2>
+          <details class="lateral datos-problema">
+            <summary class="datos-problema__cabecera">
+              <span>Datos del problema</span>
+              <span class="datos-problema__flecha" aria-hidden="true">⌄</span>
+            </summary>
 
-            <dl class="lateral__datos">
-              <div>
-                <dt>Dificultad</dt>
-                <dd>${data.rating}</dd>
-              </div>
-              <div>
-                <dt>Tiempo límite</dt>
-                <dd>${data.time_limit_ms / 1000} s</dd>
-              </div>
-              <div>
-                <dt>Memoria</dt>
-                <dd>${data.memory_limit_mb} MB</dd>
-              </div>
-              <div>
-                <dt>Etiquetas</dt>
-                <dd>${
-                  etiquetas.length
-                    ? etiquetas
-                        .map(
-                          (t) =>
-                            `<a class="etiqueta" href="#/problemas?tag=${encodeURIComponent(t.slug)}">${escaparHtml(t.name)}</a>`
-                        )
-                        .join(' ')
-                    : '—'
-                }</dd>
-              </div>
-            </dl>
+            <div class="datos-problema__contenido">
+              <dl class="lateral__datos">
+                <div>
+                  <dt>Dificultad</dt>
+                  <dd>${data.rating}</dd>
+                </div>
+                <div>
+                  <dt>Tiempo límite</dt>
+                  <dd>${data.time_limit_ms / 1000} s</dd>
+                </div>
+                <div>
+                  <dt>Memoria</dt>
+                  <dd>${data.memory_limit_mb} MB</dd>
+                </div>
+                <div>
+                  <dt>Etiquetas</dt>
+                  <dd>${
+                    etiquetas.length
+                      ? etiquetas
+                          .map(
+                            (t) =>
+                              `<a class="etiqueta" href="#/problemas?tag=${encodeURIComponent(t.slug)}">${escaparHtml(t.name)}</a>`
+                          )
+                          .join(' ')
+                      : '—'
+                  }</dd>
+                </div>
+              </dl>
 
-            <p class="lateral__nota">
-              El envío real de soluciones no está disponible.
-              Puedes observar una simulación mediante la ruta guiada.
-            </p>
-            <a class="btn btn--sm btn--ghost" href="#/problemas">Volver a problemas</a>
-          </aside>
+              <p class="lateral__nota">
+                El envío real de soluciones no está disponible.
+                Puedes observar una simulación mediante la ruta guiada.
+              </p>
+
+              <a class="btn btn--sm btn--ghost" href="#/problemas">
+                Volver a problemas
+              </a>
+            </div>
+          </details>
 
           ${mostrarRuta ? crearRutaGuiada(pasoActual, maximoPaso) : ''}
         </div>
