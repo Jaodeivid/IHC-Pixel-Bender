@@ -47,10 +47,6 @@ export function montarInicio(vista) {
           </ol>
         </div>
       </section>
-
-      <div class="inicio__pie">
-        Aprende a tu ritmo · Practica con problemas reales
-      </div>
     </main>
   `
 }

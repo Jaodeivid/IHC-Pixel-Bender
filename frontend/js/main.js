@@ -18,8 +18,13 @@ import { montarProblemas } from './screens/problemas.js'
 import { montarProblema } from './screens/problema.js'
 import { montarConfiguracion } from './screens/configuracion.js'
 import { montarInicio, montarMiProgreso, montarRanking } from './screens/inicio.js'
+import { montarRutaGuiadaInicio } from './screens/rutaGuiadaInicio.js'
+import { crearFooter } from './components/footer.js'
 
 const app = document.getElementById('app')
+const footer = document.getElementById('footer')
+
+footer.innerHTML = crearFooter()
 
 iniciarPreferencias()
 
@@ -114,7 +119,7 @@ if (!estaConfigurado) {
       'ruta-guiada': {
         title: 'Ruta guiada',
         protected: true,
-        renderizar: () => navegar('problema/4A')
+        renderizar: montarRutaGuiadaInicio
       },
 
       'mi-progreso': {
