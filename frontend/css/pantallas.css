@@ -1078,3 +1078,21 @@
     animation: none;
   }
 }
+
+.problema__ver-ranking {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 14px;
+  padding: 9px 16px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.problema__ver-ranking:hover {
+  text-decoration: none;
+}

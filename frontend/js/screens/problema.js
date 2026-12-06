@@ -566,6 +566,9 @@ export function montarProblema(vista, { params }) {
             Esta evaluación es una simulación educativa.
             No se ejecutó código ni se realizó un envío real.
           </p>
+          <a class="btn problema__ver-ranking" href="${base}/ranking" data-ranking-problema>
+            ♜ Ver ranking del problema →
+          </a>
         </section>
       `
       }
@@ -596,6 +599,7 @@ export function montarProblema(vista, { params }) {
         <span aria-current="page">${escaparHtml(data.title)}</span>
       </nav>
 
+      
       <nav class="tabs" aria-label="Secciones del problema">
         ${TABS.map(
           (t) => `
@@ -797,6 +801,13 @@ export function montarProblema(vista, { params }) {
       }
 
       main.addEventListener('click', (evento) => {
+        const enlaceRanking = evento.target.closest('[data-ranking-problema]')
+
+        if (enlaceRanking && main.contains(enlaceRanking)) {
+          guardarEstadoActual()
+          return
+        }
+
         const boton = evento.target.closest('[data-ruta-accion]')
         if (!boton || !main.contains(boton) || boton.disabled) return
 

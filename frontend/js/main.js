@@ -17,9 +17,11 @@ import { montarReset } from './screens/reset.js'
 import { montarProblemas } from './screens/problemas.js'
 import { montarProblema } from './screens/problema.js'
 import { montarConfiguracion } from './screens/configuracion.js'
-import { montarInicio, montarMiProgreso, montarRanking } from './screens/inicio.js'
+import { montarInicio, montarMiProgreso } from './screens/inicio.js'
 import { montarRutaGuiadaInicio } from './screens/rutaGuiadaInicio.js'
 import { crearFooter } from './components/footer.js'
+import { montarRanking } from './screens/ranking.js'
+import { montarRankingProblema } from './screens/rankingProblema.js'
 
 const app = document.getElementById('app')
 const footer = document.getElementById('footer')
@@ -135,7 +137,20 @@ if (!estaConfigurado) {
       },
       // Públicas: los visitantes pueden ver el catálogo sin cuenta.
       problemas: { title: 'Problemas', renderizar: montarProblemas },
-      problema: { title: 'Problema', navActivo: 'problemas', renderizar: montarProblema },
+
+      problema: {
+        title: 'Problema',
+        navActivo: 'problemas',
+        renderizar: (vista, contexto) => {
+          if (contexto.params[1] === 'ranking') {
+            montarRankingProblema(vista, contexto)
+            return
+          }
+
+          montarProblema(vista, contexto)
+        }
+      },
+
       configuracion: { title: 'Configuración', protected: true, renderizar: montarConfiguracion }
     },
     { alCerrarSesion: cerrarSesion }
