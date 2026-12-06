@@ -17,9 +17,10 @@ import { montarReset } from './screens/reset.js'
 import { montarProblemas } from './screens/problemas.js'
 import { montarProblema } from './screens/problema.js'
 import { montarConfiguracion } from './screens/configuracion.js'
-import { montarInicio, montarMiProgreso, montarRanking } from './screens/inicio.js'
+import { montarInicio, montarMiProgreso } from './screens/inicio.js'
 import { montarRutaGuiadaInicio } from './screens/rutaGuiadaInicio.js'
 import { crearFooter } from './components/footer.js'
+import { montarRanking } from './screens/ranking.js'
 
 const app = document.getElementById('app')
 const footer = document.getElementById('footer')
