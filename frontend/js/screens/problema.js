@@ -1,6 +1,8 @@
 import { obtenerProblema } from '../services/problemasService.js'
 import { escaparHtml } from '../utils/escape.js'
 import { crearRutaGuiada } from '../components/rutaGuiada.js'
+import { crearEditorProblema } from '../components/editorProblema.js'
+import { obtenerCasosJuez } from '../data/casosJuez.js'
 import { obtenerSolucionesDemostracion } from '../data/solucionesDemostracion.js'
 import {
   obtenerContenidoEstatico,
@@ -154,13 +156,11 @@ export function montarProblema(vista, { params }) {
         }
       })
       const lenguajeInicial = 'python'
-      const solucionInicial = soluciones?.[lenguajeInicial]
       const esSandia = data.code.toUpperCase() === '4A'
-      const maximoPaso = esSandia ? 5 : 3
-      const esProblemaGuiado = esSandia || Boolean(contenidoEstatico)
-      const mostrarRuta = esProblemaGuiado && seccion !== 'discusion'
+      const maximoPaso = 5
+      const mostrarRuta = seccion !== 'discusion'
 
-      const progresoGuardado = esProblemaGuiado ? leerProgresoRuta(claveProgresoRuta) : null
+      const progresoGuardado = leerProgresoRuta(claveProgresoRuta)
 
       const progresoRuta = progresoGuardado ?? {
         pasoEnunciado: 1,
@@ -170,6 +170,9 @@ export function montarProblema(vista, { params }) {
       }
 
       let lenguajeSeleccionado = progresoRuta.lenguaje
+      const casos = obtenerCasosJuez(data, contenidoEstatico)
+      const editor = crearEditorProblema({ data, titulo, casos, soluciones, contenidoEstatico })
+      let ejecutando = false
 
       let pasoActual =
         seccion === 'solucion' ? progresoRuta.pasoSolucion : progresoRuta.pasoEnunciado
@@ -204,8 +207,6 @@ export function montarProblema(vista, { params }) {
       }
 
       const guardarEstadoActual = () => {
-        if (!esProblemaGuiado) return
-
         if (seccion === '') {
           progresoRuta.pasoEnunciado = pasoActual
         }
@@ -326,7 +327,12 @@ export function montarProblema(vista, { params }) {
 
       const contenidoEntender = contenidoEstatico
         ? `<h1 class="problema__titulo">${titulo}</h1>${renderizarPasoEstatico(data, 2, escaparHtml)}`
-        : contenidoEntenderOriginal
+        : esSandia
+          ? contenidoEntenderOriginal
+          : `<h1 class="problema__titulo">${titulo}</h1>
+             <h2 class="problema__h2">Entender el problema</h2>
+             <p class="problema__texto">${escaparHtml(data.statement)}</p>
+             <p class="problema__texto">Identifica los datos de entrada y las condiciones de la salida.</p>`
 
       const contenidoDisenarOriginal = `
       <h1 class="problema__titulo">${titulo}</h1>
@@ -379,211 +385,20 @@ export function montarProblema(vista, { params }) {
 
       const contenidoDisenar = contenidoEstatico
         ? `<h1 class="problema__titulo">${titulo}</h1>${renderizarPasoEstatico(data, 3, escaparHtml)}`
-        : contenidoDisenarOriginal
+        : esSandia
+          ? contenidoDisenarOriginal
+          : `<h1 class="problema__titulo">${titulo}</h1>
+             <h2 class="problema__h2">Diseñar la solución</h2>
+             <p class="problema__texto">Organiza tu estrategia antes de programar y comprueba los ejemplos del enunciado.</p>`
 
-      const contenidoImplementar = `
-        <h1 class="problema__titulo">${titulo}</h1>
-        <h2 class="problema__h2">Implementar</h2>
-        <p class="problema__texto">
-          Ahora observaremos cómo se traduce la condición diseñada
-          a una solución en el lenguaje de programación seleccionado.
-        </p>
-
-        <section class="ejemplo" aria-label="Código resuelto">
-          <div class="codigo-resuelto__cabecera">
-            <h3 class="ejemplo__titulo" id="tituloCodigoResuelto">
-              Solución en ${solucionInicial?.nombre ?? 'Python 3'}
-            </h3>
-            <label class="codigo-resuelto__selector">
-              <span>Lenguaje</span>
-              <select id="lenguajeDemostracion">
-                <option value="python">Python</option>
-                <option value="cpp">C++</option>
-                <option value="java">Java</option>
-              </select>
-            </label>
-          </div>
-          <pre class="language-${solucionInicial?.prism ?? 'python'}"><code id="codigoDemostracion" class="language-${solucionInicial?.prism ?? 'python'}">${escaparHtml(solucionInicial?.codigo ?? '')}</code></pre>
-          <p class="ejemplo__exp">
-            Este código es únicamente de lectura.
-            La solución ya está preparada como parte de la demostración.
-          </p>
-        </section>
-
-      <section class="ejemplo" aria-label="Explicación del código">
-        <h3 class="ejemplo__titulo">¿Cómo funciona?</h3>
-        <p class="ejemplo__exp">
-          Primero se lee el peso de la sandía.
-          Después se comprueba que sea mayor que 2 y que sea par.
-          Si ambas condiciones se cumplen, se muestra YES.
-          En caso contrario, se muestra NO.
-        </p>
-      </section>
-
-      <section class="ejemplo" aria-label="Prueba de ejemplo">
-        <h3 class="ejemplo__titulo">Prueba de ejemplo</h3>
-        <div class="ejemplo__par">
-          <div>
-            <span class="ejemplo__et">Entrada</span>
-            <pre>8</pre>
-          </div>
-          <div>
-            <span class="ejemplo__et">Salida</span>
-            <pre>YES</pre>
-          </div>
-        </div>
-        <p class="ejemplo__exp">
-          Como 8 es par y mayor que 2, la respuesta es YES.
-        </p>
-      </section>
-
-      <p class="problema__texto">
-        La solución está preparada. Pulsa «Enviar al juez» en la ruta
-        guiada para observar la evaluación simulada y su veredicto.
-      </p>`
-
-      const crearContenidoVeredicto = () => {
-        const solucion = soluciones?.[lenguajeSeleccionado] ?? solucionInicial
-        const nombreLenguaje = escaparHtml(solucion?.nombre ?? 'Python 3')
-
-        return `
-        <h1 class="problema__titulo">${titulo}</h1>
-        <h2 class="problema__h2">Veredicto del juez</h2>
-
-        <p class="problema__texto">
-          La solución preparada fue enviada a un juez simulado.
-          A continuación puedes observar el resultado de la evaluación.
-        </p>
-
-        <section class="ejemplo veredicto-aceptado" aria-label="Resultado de la evaluación">
-          <div class="veredicto-aceptado__contenido">
-            <svg
-              class="veredicto-aceptado__icono"
-              xmlns="http://www.w3.org/2000/svg"
-              width="32"
-              height="32"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <circle cx="12" cy="12" r="10"></circle>
-              <path d="m8 12 3 3 5-6"></path>
-            </svg>
-
-            <div>
-              <h3 class="veredicto-aceptado__titulo">Aceptado</h3>
-              <p class="ejemplo__exp">
-                La solución superó todas las pruebas de la demostración.
-              </p>
-            </div>
-          </div>
-        </section>
-
-        <section class="ejemplo" aria-label="Detalles del envío simulado">
-          <h3 class="ejemplo__titulo">Detalles del envío</h3>
-          <dl class="lateral__datos">
-            <div>
-              <dt>Número de envío</dt>
-              <dd>#1042</dd>
-            </div>
-            <div>
-              <dt>Problema</dt>
-              <dd>${titulo}</dd>
-            </div>
-            <div>
-              <dt>Lenguaje</dt>
-              <dd>${nombreLenguaje}</dd>
-            </div>
-            <div>
-              <dt>Estado</dt>
-              <dd>Aceptado</dd>
-            </div>
-            <div>
-              <dt>Tiempo</dt>
-              <dd>46 ms</dd>
-            </div>
-            <div>
-              <dt>Memoria</dt>
-              <dd>4 KB</dd>
-            </div>
-          </dl>
-        </section>
-
-        <section class="ejemplo" aria-label="Resultados de las pruebas simuladas">
-          <h3 class="ejemplo__titulo">Resultados de las pruebas</h3>
-
-          <div class="resultados-pruebas__contenedor" role="region" aria-label="Tabla de resultados de las pruebas" tabindex="0">
-            <table class="resultados-pruebas__tabla">
-              <thead>
-                <tr>
-                  <th scope="col">Prueba</th>
-                  <th scope="col">Entrada</th>
-                  <th scope="col">Esperada</th>
-                  <th scope="col">Obtenida</th>
-                  <th scope="col">Estado</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <th scope="row">Ejemplo</th>
-                  <td><code>8</code></td>
-                  <td><code>YES</code></td>
-                  <td><code>YES</code></td>
-                  <td>
-                    <span class="resultados-pruebas__estado">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <circle cx="12" cy="12" r="10"></circle>
-                        <path d="m8 12 3 3 5-6"></path>
-                      </svg>
-                      Aceptado
-                    </span>
-                  </td>
-                </tr>
-                <tr>
-                  <th scope="row">Caso límite</th>
-                  <td><code>2</code></td>
-                  <td><code>NO</code></td>
-                  <td><code>NO</code></td>
-                  <td>
-                    <span class="resultados-pruebas__estado">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <circle cx="12" cy="12" r="10"></circle>
-                        <path d="m8 12 3 3 5-6"></path>
-                      </svg>
-                      Aceptado
-                    </span>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-
-          <p class="resultados-pruebas__nota">
-            Esta evaluación es una simulación educativa.
-            No se ejecutó código ni se realizó un envío real.
-          </p>
-          <a class="btn problema__ver-ranking" href="${base}/ranking" data-ranking-problema>
-            ♜ Ver ranking del problema →
-          </a>
-        </section>
-      `
-      }
-
-      const contenidoSolucion = esProblemaGuiado
-        ? pasoActual === 5 && data.code.toUpperCase() === '4A'
-          ? crearContenidoVeredicto()
-          : pasoActual === 4 && data.code.toUpperCase() === '4A'
-            ? contenidoImplementar
+      const contenidoSolucion =
+        pasoActual === 5
+          ? editor.renderizarVeredicto(lenguajeSeleccionado, base)
+          : pasoActual === 4
+            ? editor.renderizarEditor(lenguajeSeleccionado)
             : contenidoDisenar
-        : `
-        <h1 class="problema__titulo">Solución explicada</h1>
-        ${proximamente('La demostración de la solución estará disponible próximamente.')}`
       const contenido = {
-        '': esProblemaGuiado && pasoActual === 2 ? contenidoEntender : contenidoEnunciado,
+        '': pasoActual === 2 ? contenidoEntender : contenidoEnunciado,
         solucion: contenidoSolucion,
         discusion: `
         <h1 class="problema__titulo">Discusión</h1>
@@ -653,8 +468,7 @@ export function montarProblema(vista, { params }) {
               </dl>
 
               <p class="lateral__nota">
-                El envío real de soluciones no está disponible.
-                Puedes observar una simulación mediante la ruta guiada.
+                Puedes ejecutar tu código y revisar el veredicto mediante la ruta guiada.
               </p>
 
               <a class="btn btn--sm btn--ghost" href="#/problemas">
@@ -667,52 +481,73 @@ export function montarProblema(vista, { params }) {
         </div>
       </div>`
 
-      const configurarSelectorLenguaje = () => {
+      const configurarAccesosRuta = () => {
+        const pasos = main.querySelectorAll('.ruta-guiada__lista .ruta-guiada__paso')
+        for (const numero of [4, 5]) {
+          const paso = pasos[numero - 1]
+          if (!paso) continue
+          const boton = document.createElement('button')
+          boton.type = 'button'
+          boton.className = 'ruta-juez__acceso'
+          boton.dataset.rutaAccion = 'ir-paso'
+          boton.dataset.paso = String(numero)
+          boton.setAttribute(
+            'aria-label',
+            numero === 4 ? 'Ir al paso 4: Implementar' : 'Ir al paso 5: Revisar resultado'
+          )
+          while (paso.firstChild) boton.appendChild(paso.firstChild)
+          paso.appendChild(boton)
+        }
+      }
+
+      configurarAccesosRuta()
+
+      const configurarEditor = () => {
         const selector = main.querySelector('#lenguajeDemostracion')
-        if (!selector || !soluciones) return
+        const campo = main.querySelector('#codigoDemostracion')
+        if (!selector || !campo) return
+
+        const resaltado = main.querySelector('#codigoResaltado')
+
+        const sincronizarVista = () => {
+          if (!resaltado) return
+          resaltado.parentElement.scrollTop = campo.scrollTop
+          resaltado.parentElement.scrollLeft = campo.scrollLeft
+        }
+
+        const resaltar = () => {
+          const prism = window.Prism
+          const gramatica = prism?.languages?.[lenguajeSeleccionado]
+          const panel = campo.parentElement
+          if (!resaltado || !gramatica) {
+            panel.classList.remove('editor-juez--resaltado')
+            return
+          }
+          resaltado.innerHTML = prism.highlight(campo.value + '\n', gramatica, lenguajeSeleccionado)
+          panel.classList.add('editor-juez--resaltado')
+          sincronizarVista()
+        }
+
+        campo.addEventListener('scroll', sincronizarVista)
+        resaltar()
+
+        campo.addEventListener('input', () => {
+          editor.cambiarCodigo(lenguajeSeleccionado, campo.value)
+          resaltar()
+          main.querySelector('#resultadoEjecucion').textContent =
+            'Ejecuta el ejemplo para comprobar tu código actualizado.'
+        })
 
         selector.addEventListener('change', () => {
-          const solucion = soluciones[selector.value]
-          if (!solucion) return
           lenguajeSeleccionado = selector.value
           guardarEstadoActual()
-
-          const tituloCodigo = main.querySelector('#tituloCodigoResuelto')
-          const bloque = main.querySelector('#codigoDemostracion')
-          const pre = bloque?.closest('pre')
-
-          if (!tituloCodigo || !bloque || !pre) return
-
-          tituloCodigo.textContent = `Solución en ${solucion.nombre}`
-          pre.className = `language-${solucion.prism}`
-          bloque.className = `language-${solucion.prism}`
-          bloque.textContent = solucion.codigo
-
-          window.Prism?.highlightElement(bloque)
+          main.querySelector('.problema__contenido').innerHTML =
+            editor.renderizarEditor(lenguajeSeleccionado)
+          configurarEditor()
         })
       }
 
-      if (mostrarRuta && pasoActual === 4 && data.code.toUpperCase() === '4A') {
-        const selector = main.querySelector('#lenguajeDemostracion')
-        const solucion = soluciones?.[lenguajeSeleccionado]
-        const tituloCodigo = main.querySelector('#tituloCodigoResuelto')
-        const bloque = main.querySelector('#codigoDemostracion')
-        const pre = bloque?.closest('pre')
-
-        if (selector) {
-          selector.value = lenguajeSeleccionado
-        }
-
-        if (solucion && tituloCodigo && bloque && pre) {
-          tituloCodigo.textContent = `Solución en ${solucion.nombre}`
-          pre.className = `language-${solucion.prism}`
-          bloque.className = `language-${solucion.prism}`
-          bloque.textContent = solucion.codigo
-        }
-
-        window.Prism?.highlightAllUnder(main)
-        configurarSelectorLenguaje()
-      }
+      if (mostrarRuta && pasoActual === 4) configurarEditor()
 
       if (!mostrarRuta) return
 
@@ -763,40 +598,69 @@ export function montarProblema(vista, { params }) {
           articulo.innerHTML =
             pasoActual === 3
               ? contenidoDisenar
-              : pasoActual === 4 && data.code.toUpperCase() === '4A'
-                ? contenidoImplementar
-                : pasoActual === 5 && data.code.toUpperCase() === '4A'
-                  ? crearContenidoVeredicto()
-                  : contenidoDisenar
+              : pasoActual === 4
+                ? editor.renderizarEditor(lenguajeSeleccionado)
+                : editor.renderizarVeredicto(lenguajeSeleccionado, base)
 
-          if (pasoActual === 4 && data.code.toUpperCase() === '4A') {
-            const selector = articulo.querySelector('#lenguajeDemostracion')
-
-            if (selector) {
-              selector.value = lenguajeSeleccionado
-            }
-
-            const solucion = soluciones?.[lenguajeSeleccionado]
-            const tituloCodigo = articulo.querySelector('#tituloCodigoResuelto')
-            const bloque = articulo.querySelector('#codigoDemostracion')
-            const pre = bloque?.closest('pre')
-
-            if (solucion && tituloCodigo && bloque && pre) {
-              tituloCodigo.textContent = `Solución en ${solucion.nombre}`
-              pre.className = `language-${solucion.prism}`
-              bloque.className = `language-${solucion.prism}`
-              bloque.textContent = solucion.codigo
-            }
-
-            window.Prism?.highlightAllUnder(articulo)
-            configurarSelectorLenguaje()
-          }
+          if (pasoActual === 4) configurarEditor()
         }
 
         const panelAnterior = main.querySelector('.ruta-guiada')
 
         if (panelAnterior) {
           panelAnterior.outerHTML = crearRutaGuiada(pasoActual, maximoPaso)
+          configurarAccesosRuta()
+        }
+      }
+
+      const ejecutar = async (enviar) => {
+        const campo = main.querySelector('#codigoDemostracion')
+        const resultados = main.querySelector('#resultadoEjecucion')
+        if (!campo || !resultados || ejecutando) return
+        const mostrarEstado = (mensaje) => {
+          resultados.textContent = mensaje
+          resultados.scrollIntoView({ block: 'nearest' })
+        }
+
+        if (!campo.value.trim() || !casos.length) {
+          mostrarEstado(
+            casos.length
+              ? 'Escribe código antes de ejecutar.'
+              : 'No hay casos de prueba disponibles.'
+          )
+          return
+        }
+
+        const lenguaje = lenguajeSeleccionado
+        const codigoFuente = campo.value
+        ejecutando = true
+        const controles = [
+          ...main.querySelectorAll('[data-ruta-accion], #codigoDemostracion, #lenguajeDemostracion')
+        ].filter((control) => !control.disabled)
+        controles.forEach((control) => {
+          control.disabled = true
+        })
+        mostrarEstado(
+          enviar ? 'Enviando solución al juez… Espera el resultado.' : 'Ejecutando ejemplo…'
+        )
+
+        try {
+          const resultado = await editor.ejecutar(lenguaje, codigoFuente, enviar)
+          if (!main.isConnected) return
+          if (enviar) {
+            editor.guardarVeredicto(lenguaje, resultado)
+            actualizarPaso(5)
+          } else {
+            resultados.innerHTML = editor.resultadoHtml(resultado)
+          }
+        } catch (error) {
+          if (main.isConnected)
+            mostrarEstado(error.message || 'No se pudo completar la evaluación.')
+        } finally {
+          ejecutando = false
+          controles.forEach((control) => {
+            control.disabled = false
+          })
         }
       }
 
@@ -813,6 +677,12 @@ export function montarProblema(vista, { params }) {
 
         const accion = boton.dataset.rutaAccion
 
+        if (accion === 'ir-paso') {
+          const destino = Number(boton.dataset.paso)
+          if (destino === 4 || destino === 5) actualizarPaso(destino)
+          return
+        }
+
         if (accion === 'anterior') {
           actualizarPaso(pasoActual - 1)
           return
@@ -823,8 +693,29 @@ export function montarProblema(vista, { params }) {
           return
         }
 
-        if (accion === 'enviar' && pasoActual === 4 && data.code.toUpperCase() === '4A') {
-          actualizarPaso(5)
+        if (accion === 'ejecutar' && pasoActual === 4) {
+          ejecutar(false)
+          return
+        }
+
+        if (accion === 'enviar' && pasoActual === 4) {
+          const campo = main.querySelector('#codigoDemostracion')
+          if (!casos.length || !campo?.value.trim()) {
+            ejecutar(false)
+            return
+          }
+          main.querySelector('#confirmarEnvioJuez').showModal()
+          return
+        }
+
+        if (accion === 'confirmar-envio' && pasoActual === 4) {
+          main.querySelector('#confirmarEnvioJuez').close()
+          ejecutar(true)
+          return
+        }
+
+        if (accion === 'cancelar-envio') {
+          main.querySelector('#confirmarEnvioJuez').close()
           return
         }
 
@@ -836,6 +727,7 @@ export function montarProblema(vista, { params }) {
 
         if (accion === 'finalizar') {
           limpiarProgresoRuta(claveProgresoRuta)
+          editor.limpiar()
           transicionPendiente = null
           window.location.hash = '#/ruta-guiada'
         }

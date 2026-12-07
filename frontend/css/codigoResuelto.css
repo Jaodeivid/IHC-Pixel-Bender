@@ -266,3 +266,150 @@
     padding: 11px 10px;
   }
 }
+
+.editor-juez {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 240px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #0d1117;
+  color: #e6edf3;
+  font: 0.875rem/1.7 Consolas, 'Courier New', monospace;
+  tab-size: 4;
+  resize: vertical;
+}
+
+.editor-juez:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+
+.resultado-juez--correcto {
+  color: #22c55e;
+}
+
+.resultado-juez--error {
+  color: var(--danger, #dc2626);
+}
+
+.resultados-pruebas__tabla pre {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-width: 320px;
+}
+
+#confirmarEnvioJuez {
+  width: min(90%, 460px);
+}
+
+.ruta-juez__acceso {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ruta-juez__acceso:disabled {
+  cursor: wait;
+}
+
+.editor-juez__panel {
+  position: relative;
+  min-width: 0;
+  background: #0d1117;
+  border-radius: 8px;
+}
+
+.editor-juez__panel .editor-juez,
+.editor-juez__resaltado {
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--line);
+  font: 0.875rem/1.7 Consolas, 'Courier New', monospace;
+  tab-size: 4;
+  white-space: pre;
+  overflow: auto;
+  text-align: left;
+  letter-spacing: normal;
+}
+
+.editor-juez__panel .editor-juez {
+  position: relative;
+  display: block;
+  overflow: auto;
+}
+
+.editor-juez__resaltado {
+  display: none;
+  position: absolute;
+  inset: 0;
+  border-radius: 8px;
+  color: #e6edf3;
+  background: #0d1117;
+  pointer-events: none;
+  scrollbar-width: none;
+}
+
+.editor-juez__resaltado::-webkit-scrollbar {
+  display: none;
+}
+
+.editor-juez__resaltado code {
+  display: block;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  white-space: pre;
+}
+
+.editor-juez--resaltado .editor-juez__resaltado {
+  display: block;
+}
+
+.editor-juez--resaltado .editor-juez {
+  background: transparent;
+  color: transparent;
+  caret-color: #e6edf3;
+}
+
+.editor-juez--resaltado .editor-juez::selection {
+  color: transparent;
+  background: rgba(56, 139, 253, 0.35);
+}
+
+.editor-juez__resaltado .token.comment {
+  color: #8b949e;
+}
+
+.editor-juez__resaltado .token.keyword,
+.editor-juez__resaltado .token.operator {
+  color: #ff7b72;
+}
+
+.editor-juez__resaltado .token.function,
+.editor-juez__resaltado .token.builtin,
+.editor-juez__resaltado .token.class-name {
+  color: #d2a8ff;
+}
+
+.editor-juez__resaltado .token.string,
+.editor-juez__resaltado .token.char {
+  color: #a5d6ff;
+}
+
+.editor-juez__resaltado .token.number,
+.editor-juez__resaltado .token.boolean {
+  color: #79c0ff;
+}
