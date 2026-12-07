@@ -6,6 +6,7 @@ import {
   crearTablaRanking
 } from '../components/estadosRanking.js'
 import { participantesRanking, clasificacionActual, factoresPeriodo } from '../data/rankingDatos.js'
+import { obtenerEstadisticasProblemas } from '../services/resultadosProblemas.js'
 
 export function montarRanking(vista) {
   let periodo = 'semana'
@@ -84,10 +85,18 @@ export function montarRanking(vista) {
       return
     }
 
+    const estadisticas = obtenerEstadisticasProblemas()
+
+    const clasificacionUsuario = {
+      ...clasificacionActual,
+      resueltos: estadisticas.resueltos,
+      puntos: estadisticas.puntos
+    }
+
     panel.innerHTML = crearTablaRanking(
       obtenerParticipantes(),
       nombreUsuario,
-      clasificacionActual,
+      clasificacionUsuario,
       periodo,
       pais
     )

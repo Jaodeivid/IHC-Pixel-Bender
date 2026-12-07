@@ -69,3 +69,13 @@ export function registrarResultadoProblema(codigo, lenguaje, resultado) {
     return false
   }
 }
+
+export function obtenerEstadisticasProblemas() {
+  const resultados = obtenerResultadosProblemas()
+  const resueltos = Object.keys(resultados).length
+
+  return {
+    resueltos,
+    puntos: resueltos * 100
+  }
+}
