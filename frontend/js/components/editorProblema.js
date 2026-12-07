@@ -1,5 +1,6 @@
 import { escaparHtml } from '../utils/escape.js'
 import { evaluarCodigo } from '../services/juezService.js'
+import { registrarResultadoProblema } from '../services/resultadosProblemas.js'
 
 const LENGUAJES = {
   python: {
@@ -244,6 +245,7 @@ export function crearEditorProblema({ data, titulo, casos, soluciones, contenido
   const guardarVeredicto = (lenguaje, resultado) => {
     veredicto = { lenguaje, resultado }
     guardar()
+    registrarResultadoProblema(data.code, lenguaje, resultado)
   }
 
   return {
