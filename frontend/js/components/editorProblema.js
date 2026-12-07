@@ -130,16 +130,22 @@ export function crearEditorProblema({ data, titulo, casos, soluciones, contenido
         </div>`
             : '<p class="ejemplo__exp">Este problema todavía no tiene casos de prueba registrados.</p>'
         }
-        <div class="codigo-resuelto__cabecera">
-          <button type="button" class="btn btn--sm btn--ghost" data-ruta-accion="ejecutar" ${ejemplo ? '' : 'disabled'}>▶ Ejecutar ejemplo</button>
-          <button type="button" class="btn btn--sm" data-ruta-accion="enviar" ${ejemplo ? '' : 'disabled'}>Enviar al juez</button>
-        </div>
       </section>
 
-      <section class="ejemplo" id="resultadoEjecucion" aria-live="polite">
-        <h3 class="ejemplo__titulo">Área de resultados</h3>
-        <p class="ejemplo__exp">Ejecuta el ejemplo para comprobar tu salida.</p>
-      </section>
+      <div class="codigo-resuelto__cabecera">
+        <button type="button" class="btn btn--sm btn--ghost" data-ruta-accion="ejecutar" ${ejemplo ? '' : 'disabled'}>▶ Ejecutar ejemplo</button>
+        <button type="button" class="btn btn--sm" data-ruta-accion="enviar" ${ejemplo ? '' : 'disabled'}>Enviar al juez</button>
+      </div>
+
+      <details class="ejemplo ejemplo--plegable consola" id="resultadoEjecucion">
+        <summary class="ejemplo__cabecera">
+          <h3 class="ejemplo__titulo">Área de resultados</h3>
+          <span class="consola__estado" id="estadoConsola" role="status">Sin ejecutar</span>
+        </summary>
+        <div class="ejemplo__cuerpo" id="salidaEjecucion" aria-live="polite">
+          <p class="ejemplo__exp">Ejecuta el ejemplo para comprobar tu salida.</p>
+        </div>
+      </details>
 
       <p class="problema__texto">Pulsa «Enviar al juez» para evaluar todos los casos de prueba disponibles.</p>
       <dialog class="modal-salir-ruta" id="confirmarEnvioJuez" aria-labelledby="tituloEnvioJuez">
@@ -158,6 +164,7 @@ export function crearEditorProblema({ data, titulo, casos, soluciones, contenido
   const renderizarVeredicto = (lenguaje, base) => {
     const resultado = veredicto?.lenguaje === lenguaje ? veredicto.resultado : null
     const correcto = resultado?.estado === 'accepted'
+    const tono = !resultado ? 'neutro' : correcto ? 'correcto' : 'error'
     const estado = resultado
       ? (ESTADOS[resultado.estado] ?? 'Error de evaluación')
       : 'Sin evaluación'
@@ -171,9 +178,9 @@ export function crearEditorProblema({ data, titulo, casos, soluciones, contenido
 
       <section class="ejemplo ${correcto ? 'veredicto-aceptado' : ''}" aria-label="Resultado de la evaluación">
         <div class="veredicto-aceptado__contenido">
-          <span class="resultado-juez--${correcto ? 'correcto' : 'error'}" aria-hidden="true">${correcto ? '✓' : '!'}</span>
+          <span class="resultado-juez--${tono}" aria-hidden="true">${!resultado ? '–' : correcto ? '✓' : '✕'}</span>
           <div>
-            <h3 class="veredicto-aceptado__titulo resultado-juez--${correcto ? 'correcto' : 'error'}">${estado}</h3>
+            <h3 class="veredicto-aceptado__titulo resultado-juez--${tono}">${estado}</h3>
             <p class="ejemplo__exp">${resultado ? `${pruebas.filter((prueba) => prueba.estado === 'accepted').length} de ${resultado.total} pruebas superadas.` : 'Vuelve al paso 4 y envía tu solución.'}</p>
           </div>
         </div>
