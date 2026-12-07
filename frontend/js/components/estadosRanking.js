@@ -76,14 +76,14 @@ export function crearTablaRanking(participantes, usuarioActual, estadisticas, pe
       const clasePosicion = posicion <= 3 ? `ranking-tabla__puesto--${posicion}` : ''
 
       return `
-        <tr>
+        <tr${participante.usuario === usuarioActual ? ' class="ranking-tabla__yo" aria-current="true"' : ''}>
           <td>
             <span class="ranking-tabla__puesto ${clasePosicion}">${posicion}</span>
           </td>
           <td>
             <div class="ranking-tabla__usuario">
               <span class="ranking-tabla__avatar">${escapar(participante.usuario.charAt(0).toUpperCase())}</span>
-              <span>${escapar(participante.usuario)}</span>
+              <span>${escapar(participante.usuario)}${participante.usuario === usuarioActual ? ' <span class="ranking-tabla__etiqueta-yo">Tú</span>' : ''}</span>
             </div>
           </td>
           <td class="ranking-tabla__numero">${numero(participante.resueltos)}</td>
