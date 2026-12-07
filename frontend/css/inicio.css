@@ -140,3 +140,11 @@
     margin-top: 48px;
   }
 }
+
+.inicio__acciones .btn {
+  width: auto;
+  padding: 0 28px;
+}
+@media (max-width: 480px) {
+  .inicio__acciones .btn { width: 100%; }
+}
