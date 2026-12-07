@@ -15,7 +15,6 @@ FRONTEND = Path(__file__).resolve().parents[2] / "frontend"
 IMAGEN = "pixel-bender-juez"
 ORIGENES = {"http://localhost:5500", "http://127.0.0.1:5500", "http://localhost:8765", "http://127.0.0.1:8765"}
 ORIGENES.update(origen.strip() for origen in os.environ.get("JUEZ_ORIGENES", "").split(",") if origen.strip())
-USUARIOS = {correo.strip().lower() for correo in os.environ.get("JUEZ_USUARIOS", "").split(",") if correo.strip()}
 SUPABASE_URL = os.environ.get("JUEZ_SUPABASE_URL", "").rstrip("/")
 SUPABASE_KEY = os.environ.get("JUEZ_SUPABASE_KEY", "")
 CUPO = threading.BoundedSemaphore(2)
@@ -39,10 +38,7 @@ def verificar_usuario(autorizacion):
         raise RuntimeError("No se pudo verificar la sesión.") from error
     if not isinstance(usuario, dict) or not usuario.get("id"):
         raise PermissionError("La sesión no es válida.")
-    correo = str(usuario.get("email") or "").lower()
-    if correo not in USUARIOS:
-        raise PermissionError("Esta cuenta todavía no tiene permiso para utilizar el juez.")
-    return correo
+    return usuario["id"]
 
 
 def permitir_solicitud(usuario):
@@ -209,7 +205,8 @@ class Servidor(SimpleHTTPRequestHandler):
 
 if __name__ == "__main__":
     if (urlsplit(SUPABASE_URL).scheme != "https" or not urlsplit(SUPABASE_URL).hostname
-            or not SUPABASE_KEY or SUPABASE_KEY.startswith("sb_secret_") or not USUARIOS):
-        raise SystemExit("Configura JUEZ_SUPABASE_URL, JUEZ_SUPABASE_KEY (publicable) y JUEZ_USUARIOS antes de iniciar el juez.")
+            or not SUPABASE_KEY or SUPABASE_KEY.startswith("sb_secret_")):
+        raise SystemExit("Configura JUEZ_SUPABASE_URL y JUEZ_SUPABASE_KEY antes de iniciar el juez.")
+
     print("Aplicación y juez local: http://localhost:8765", flush=True)
     ThreadingHTTPServer(("127.0.0.1", 8765), Servidor).serve_forever()
