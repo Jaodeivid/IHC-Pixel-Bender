@@ -1,4 +1,3 @@
-
 import { supabase } from './supabaseClient.js'
 import { obtenerContenidoEstatico } from '../data/problemasContenidoEstatico.js'
 
@@ -6,7 +5,8 @@ const DATOS_PROBLEMAS = {
   '4A': {
     title: 'Sandía',
     summary: 'Divide una sandía en dos partes de peso par.',
-    statement: 'Pete y Billy quieren repartir una sandía de w kilos en dos partes enteras, positivas y pares. Determina si es posible realizar esa división.',
+    statement:
+      'Pete y Billy quieren repartir una sandía de w kilos en dos partes enteras, positivas y pares. Determina si es posible realizar esa división.',
     rating: 800,
     time_limit_ms: 1000,
     memory_limit_mb: 256
@@ -14,7 +14,8 @@ const DATOS_PROBLEMAS = {
   '71A': {
     title: 'Way Too Long Words',
     summary: 'Abrevia las palabras que superen los diez caracteres.',
-    statement: 'Abrevia las palabras que tengan más de diez caracteres conservando su primera y última letra.',
+    statement:
+      'Abrevia las palabras que tengan más de diez caracteres conservando su primera y última letra.',
     rating: 800,
     time_limit_ms: 1000,
     memory_limit_mb: 256
@@ -22,7 +23,8 @@ const DATOS_PROBLEMAS = {
   '231A': {
     title: 'Team',
     summary: 'Determina cuántos problemas resolverán tres amigos.',
-    statement: 'Tres amigos resolverán un problema cuando al menos dos estén seguros de conocer su solución.',
+    statement:
+      'Tres amigos resolverán un problema cuando al menos dos estén seguros de conocer su solución.',
     rating: 800,
     time_limit_ms: 1000,
     memory_limit_mb: 256
@@ -30,7 +32,8 @@ const DATOS_PROBLEMAS = {
   '158A': {
     title: 'Next Round',
     summary: 'Calcula cuántos participantes avanzan.',
-    statement: 'Determina cuántos participantes avanzan según la puntuación del participante ubicado en la posición k.',
+    statement:
+      'Determina cuántos participantes avanzan según la puntuación del participante ubicado en la posición k.',
     rating: 800,
     time_limit_ms: 1000,
     memory_limit_mb: 256
@@ -38,7 +41,8 @@ const DATOS_PROBLEMAS = {
   '266A': {
     title: 'Stones on the Table',
     summary: 'Elimina colores consecutivos iguales.',
-    statement: 'Determina la cantidad mínima de piedras que deben retirarse para evitar dos piedras consecutivas del mismo color.',
+    statement:
+      'Determina la cantidad mínima de piedras que deben retirarse para evitar dos piedras consecutivas del mismo color.',
     rating: 800,
     time_limit_ms: 1000,
     memory_limit_mb: 256
@@ -46,7 +50,8 @@ const DATOS_PROBLEMAS = {
   '50A': {
     title: 'Domino piling',
     summary: 'Calcula la cantidad máxima de fichas de dominó.',
-    statement: 'Calcula cuántas fichas de dominó de tamaño 2 × 1 pueden colocarse en un tablero rectangular.',
+    statement:
+      'Calcula cuántas fichas de dominó de tamaño 2 × 1 pueden colocarse en un tablero rectangular.',
     rating: 800,
     time_limit_ms: 1000,
     memory_limit_mb: 256
@@ -54,7 +59,8 @@ const DATOS_PROBLEMAS = {
   '112A': {
     title: 'Petya and Strings',
     summary: 'Compara dos cadenas ignorando mayúsculas.',
-    statement: 'Compara dos cadenas de igual longitud sin distinguir entre letras mayúsculas y minúsculas.',
+    statement:
+      'Compara dos cadenas de igual longitud sin distinguir entre letras mayúsculas y minúsculas.',
     rating: 800,
     time_limit_ms: 2000,
     memory_limit_mb: 256
@@ -62,7 +68,8 @@ const DATOS_PROBLEMAS = {
   '339B': {
     title: 'Xenia and Ringroad',
     summary: 'Calcula los movimientos en una calle circular.',
-    statement: 'Calcula los movimientos necesarios para completar una secuencia de tareas en casas distribuidas circularmente.',
+    statement:
+      'Calcula los movimientos necesarios para completar una secuencia de tareas en casas distribuidas circularmente.',
     rating: 1000,
     time_limit_ms: 2000,
     memory_limit_mb: 256
@@ -121,15 +128,11 @@ export const listarProblemas = ({
 } = {}) => {
   if (!supabase) {
     const busqueda = q.trim().toLowerCase()
-    let problemas = Object.keys(DATOS_PROBLEMAS)
-      .map(crearProblemaLocal)
-      .filter(Boolean)
+    let problemas = Object.keys(DATOS_PROBLEMAS).map(crearProblemaLocal).filter(Boolean)
 
     if (busqueda) {
       problemas = problemas.filter((problema) =>
-        `${problema.code} ${problema.title} ${problema.summary}`
-          .toLowerCase()
-          .includes(busqueda)
+        `${problema.code} ${problema.title} ${problema.summary}`.toLowerCase().includes(busqueda)
       )
     }
 
