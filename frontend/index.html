@@ -14,8 +14,8 @@
         try {
           var d = document.documentElement.dataset
           var t = localStorage.getItem('tema')
-          if (t !== 'dark' && t !== 'light')
-            t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+          if (t === 'system') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+          if (t !== 'dark' && t !== 'light') t = 'light'
           d.theme = t
           var p = JSON.parse(localStorage.getItem('prefs') || '{}')
           d.daltonismo = p.daltonismo === 'on' ? 'on' : 'off'
@@ -71,6 +71,7 @@
       src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-java.min.js"
     ></script>
     <link rel="stylesheet" href="css/codigoResuelto.css" />
+    <link rel="stylesheet" href="css/mejoras.css" />
   </head>
   <body>
     <div class="app-layout">

@@ -80,10 +80,42 @@ const limpiarProgresoRuta = (claveRuta) => {
   }
 }
 
+const FICHAS_ABIERTAS = [
+  'Entrada',
+  'Salida',
+  'Ejemplo 1',
+  'Condiciones del problema',
+  'Estrategia',
+  'Prueba de ejemplo',
+  'Resultados de las pruebas'
+]
+
+/** Convierte cada bloque "ejemplo" en una sección plegable (progressive disclosure, Nielsen #6). */
+const hacerPlegables = (raiz) => {
+  raiz?.querySelectorAll('section.ejemplo').forEach((sec) => {
+    const titulo = sec.querySelector(':scope > .ejemplo__titulo')
+    if (!titulo || sec.closest('dialog') || sec.id === 'resultadoEjecucion') return
+    if (sec.querySelector('textarea')) return
+    const det = document.createElement('details')
+    det.className = 'ejemplo ejemplo--plegable'
+    det.open = true
+    const label = sec.getAttribute('aria-label')
+    if (label) det.setAttribute('aria-label', label)
+    const sum = document.createElement('summary')
+    sum.className = 'ejemplo__cabecera'
+    sum.append(titulo)
+    const cuerpo = document.createElement('div')
+    cuerpo.className = 'ejemplo__cuerpo'
+    cuerpo.append(...sec.childNodes)
+    det.append(sum, cuerpo)
+    sec.replaceWith(det)
+  })
+}
+
 export function montarProblema(vista, { params }) {
   const [codigoCrudo = '', seccionCruda = ''] = params
   const codigo = codigoCrudo.toUpperCase()
-  const seccion = TABS.some((t) => t.id === seccionCruda) ? seccionCruda : ''
+  let seccion = TABS.some((t) => t.id === seccionCruda) ? seccionCruda : ''
   const pasoTransicion =
     transicionPendiente?.codigo === codigo && transicionPendiente?.seccion === seccion
       ? transicionPendiente.paso
@@ -435,7 +467,7 @@ export function montarProblema(vista, { params }) {
           <details class="lateral datos-problema">
             <summary class="datos-problema__cabecera">
               <span>Datos del problema</span>
-              <span class="datos-problema__flecha" aria-hidden="true">⌄</span>
+              <span class="datos-problema__flecha" aria-hidden="true"></span>
             </summary>
 
             <div class="datos-problema__contenido">
@@ -501,6 +533,19 @@ export function montarProblema(vista, { params }) {
       }
 
       configurarAccesosRuta()
+      hacerPlegables(main.querySelector('.problema__contenido'))
+
+      const mostrarEnConsola = (html, estado, abrir = false) => {
+        const consola = main.querySelector('#resultadoEjecucion')
+        if (!consola) return
+        const etiqueta = consola.querySelector('#estadoConsola')
+        consola.querySelector('#salidaEjecucion').innerHTML = html
+        etiqueta.textContent = estado
+        etiqueta.className = 'consola__estado'
+        if (estado.startsWith('✓')) etiqueta.classList.add('resultado-juez--correcto')
+        if (estado.startsWith('✕')) etiqueta.classList.add('resultado-juez--error')
+        if (abrir) consola.open = true
+      }
 
       const configurarEditor = () => {
         const selector = main.querySelector('#lenguajeDemostracion')
@@ -534,8 +579,10 @@ export function montarProblema(vista, { params }) {
         campo.addEventListener('input', () => {
           editor.cambiarCodigo(lenguajeSeleccionado, campo.value)
           resaltar()
-          main.querySelector('#resultadoEjecucion').textContent =
-            'Ejecuta el ejemplo para comprobar tu código actualizado.'
+          mostrarEnConsola(
+            '<p class="ejemplo__exp">Ejecuta el ejemplo para comprobar tu código actualizado.</p>',
+            'Sin ejecutar'
+          )
         })
 
         selector.addEventListener('change', () => {
@@ -544,6 +591,7 @@ export function montarProblema(vista, { params }) {
           main.querySelector('.problema__contenido').innerHTML =
             editor.renderizarEditor(lenguajeSeleccionado)
           configurarEditor()
+          hacerPlegables(main.querySelector('.problema__contenido'))
         })
       }
 
@@ -556,26 +604,14 @@ export function montarProblema(vista, { params }) {
 
         const nuevaSeccion = nuevoPaso >= 3 ? 'solucion' : ''
 
+        // Cambio de sección (2 → 3): se actualiza la URL sin volver a pintar toda la pantalla
         if (nuevaSeccion !== seccion) {
-          progresoRuta.ultimoPaso = nuevoPaso
-
-          if (nuevaSeccion === 'solucion') {
-            progresoRuta.pasoSolucion = nuevoPaso
-          } else {
-            progresoRuta.pasoEnunciado = nuevoPaso
-          }
-
-          progresoRuta.lenguaje = lenguajeSeleccionado
-          guardarProgresoRuta(progresoRuta, claveProgresoRuta)
-
-          transicionPendiente = {
-            codigo,
-            seccion: nuevaSeccion,
-            paso: nuevoPaso
-          }
-
-          window.location.hash = `${base}${nuevaSeccion ? '/' + nuevaSeccion : ''}`
-          return
+          seccion = nuevaSeccion
+          history.pushState(null, '', `${base}${nuevaSeccion ? '/' + nuevaSeccion : ''}`)
+          main.querySelectorAll('.tabs__tab').forEach((enlace, i) => {
+            if (TABS[i].id === seccion) enlace.setAttribute('aria-current', 'page')
+            else enlace.removeAttribute('aria-current')
+          })
         }
 
         if (nuevaSeccion === 'solucion') {
@@ -605,6 +641,8 @@ export function montarProblema(vista, { params }) {
           if (pasoActual === 4) configurarEditor()
         }
 
+        hacerPlegables(articulo)
+
         const panelAnterior = main.querySelector('.ruta-guiada')
 
         if (panelAnterior) {
@@ -617,8 +655,21 @@ export function montarProblema(vista, { params }) {
         const campo = main.querySelector('#codigoDemostracion')
         const resultados = main.querySelector('#resultadoEjecucion')
         if (!campo || !resultados || ejecutando) return
-        const mostrarEstado = (mensaje) => {
-          resultados.textContent = mensaje
+
+        const mostrarEstado = (mensaje, tipo = 'info') => {
+          const esError = tipo === 'error'
+          const html = esError
+            ? `<div class="banner banner--error" role="alert">
+                 <span class="banner__icon" aria-hidden="true">✕</span>
+                 <div class="banner__body">
+                   <span class="banner__title">No se pudo evaluar tu código</span>
+                   <span>${escaparHtml(mensaje)}</span>
+                   <button class="banner__action" type="button" data-ruta-accion="${enviar ? 'enviar' : 'ejecutar'}">Reintentar</button>
+                 </div>
+               </div>`
+            : `<p class="ejemplo__exp">${escaparHtml(mensaje)}</p>`
+          const estado = esError ? '✕ Error' : ejecutando ? 'En curso…' : 'Aviso'
+          mostrarEnConsola(html, estado, true)
           resultados.scrollIntoView({ block: 'nearest' })
         }
 
@@ -640,6 +691,18 @@ export function montarProblema(vista, { params }) {
         controles.forEach((control) => {
           control.disabled = true
         })
+
+        // Estado Loading: el botón cambia de texto para evitar dobles envíos
+        const textosOriginales = new Map()
+        if (enviar) {
+          controles.forEach((control) => {
+            if (control.dataset.rutaAccion === 'enviar') {
+              textosOriginales.set(control, control.textContent)
+              control.textContent = 'Enviando…'
+            }
+          })
+        }
+
         mostrarEstado(
           enviar ? 'Enviando solución al juez… Espera el resultado.' : 'Ejecutando ejemplo…'
         )
@@ -651,12 +714,24 @@ export function montarProblema(vista, { params }) {
             editor.guardarVeredicto(lenguaje, resultado)
             actualizarPaso(5)
           } else {
-            resultados.innerHTML = editor.resultadoHtml(resultado)
+            mostrarEnConsola(
+              editor.resultadoHtml(resultado),
+              resultado.pruebas[0].estado === 'accepted' ? '✓ Correcto' : '✕ Revisar',
+              true
+            )
           }
         } catch (error) {
           if (main.isConnected)
-            mostrarEstado(error.message || 'No se pudo completar la evaluación.')
+            mostrarEstado(
+              /servidor|disponible/i.test(error.message ?? '')
+                ? 'No pudimos conectar con el juez. Inténtalo de nuevo en unos minutos.'
+                : error.message || 'No se pudo completar la evaluación.',
+              'error'
+            )
         } finally {
+          textosOriginales.forEach((texto, control) => {
+            control.textContent = texto
+          })
           ejecutando = false
           controles.forEach((control) => {
             control.disabled = false

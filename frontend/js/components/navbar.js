@@ -34,12 +34,13 @@ export function renderizarNavbar({ paginaAuth = false, rutaActiva = '' } = {}) {
 
   const acciones = user
     ? `<div class="usermenu">
-         <button class="usermenu__btn" id="userBtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="userMenu">
+         <button class="usermenu__btn" id="userBtn" type="button" title="${escaparHtml(nombre)}" aria-haspopup="menu" aria-expanded="false" aria-controls="userMenu">
            <span class="usermenu__avatar" aria-hidden="true">${escaparHtml(nombre.charAt(0) || '?')}</span>
            <span class="usermenu__nombre">${escaparHtml(nombre)}</span>
            ${FLECHA}
          </button>
          <div class="usermenu__lista" id="userMenu" role="menu" aria-label="Cuenta" hidden>
+           <p class="usermenu__cuenta">Sesión de <strong>${escaparHtml(nombre)}</strong></p>
            <a class="usermenu__item" role="menuitem" href="#/configuracion">Configuración</a>
            <button class="usermenu__item usermenu__item--danger" role="menuitem" type="button" id="logoutBtn">Cerrar sesión</button>
          </div>
