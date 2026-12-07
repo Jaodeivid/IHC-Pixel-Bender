@@ -1,130 +1,161 @@
-# Juez local de problemas
+# Juez de problemas
 
-Esta implementación agrega ejecución real de Python 3, C++17 y Java 17 a los pasos 4 y 5.
-No requiere migraciones nuevas de Supabase. No modifica las tablas, las políticas, los rankings ni el despliegue de GitHub Pages.
+Este servicio ejecuta Python 3, C++17 y Java 17 para los pasos 4 y 5 de cada problema.
+No requiere migraciones nuevas de Supabase ni modifica las tablas, los rankings ni el despliegue de GitHub Pages.
 
-## Windows: conectar el juez de tu laptop a GitHub Pages
+El juez ya no depende de una laptop ni de ngrok: se despliega en Render usando un `Dockerfile`
+y compila/ejecuta el código en el mismo contenedor, sin daemon de Docker.
 
-Requisitos: Python 3, Docker Desktop en modo de contenedores Linux y ngrok.
-Solo la laptop que aloja el juez necesita estas herramientas. Los demás entran al enlace de GitHub Pages, como antes.
+## Arquitectura
 
-### Una sola vez
+```
+GitHub Pages (frontend)  →  Render (HTTPS)  →  servidor.py  →  sandbox  →  compilador/intérprete
+```
 
-1. Construir la imagen desde la raíz de IHC-Pixel-Bender:
+- El frontend sigue en GitHub Pages.
+- El juez corre como un Web Service de Render en un contenedor Linux.
+- `sandbox` es un pequeño ejecutable en C que limita recursos, quita privilegios y aplica seccomp.
+- La autenticación la valida el juez contra Supabase; no se usa ninguna clave secreta en el navegador.
 
-   ```powershell
-   docker build -t pixel-bender-juez backend/juez
-   ```
+## Desplegar en Render
 
-2. Crear una cuenta en ngrok e instalar el agente para Windows: https://ngrok.com/download/windows
-   Guardar el authtoken de TU cuenta localmente:
+### Opción A: Blueprint (recomendada)
 
-   ```powershell
-   ngrok config add-authtoken "TU_AUTHTOKEN"
-   ```
+El repositorio incluye `render.yaml` en la raíz.
 
-   No pegar el authtoken en GitHub ni enviarlo a nadie.
+1. Crear una cuenta gratuita en https://render.com y conectar el repositorio de GitHub.
+2. En Render elegir **New → Blueprint** y seleccionar el repositorio. Render detecta `render.yaml`.
+3. Completar las variables que Render pedirá (`sync: false`):
+   - `JUEZ_SUPABASE_URL`: la misma `SUPABASE_URL` de `frontend/js/config.js`.
+   - `JUEZ_SUPABASE_KEY`: la misma `SUPABASE_PUBLISHABLE_KEY` de `frontend/js/config.js` (nunca una `sb_secret_...`).
+   - `JUEZ_USUARIOS`: correos autorizados, separados por comas (tu cuenta, compañeros y profesor). No subir esta lista a GitHub.
+4. Confirmar el deploy y esperar el build. La primera vez tarda varios minutos.
+5. Copiar la URL pública asignada, por ejemplo `https://pixel-bender-juez.onrender.com`.
 
-3. Abrir PowerShell desde la raíz y configurar el juez. Sustituir los ejemplos por los valores reales:
-   - JUEZ_SUPABASE_URL y JUEZ_SUPABASE_KEY: copiar exactamente SUPABASE_URL y SUPABASE_PUBLISHABLE_KEY de frontend/js/config.js. Usar la clave publicable, nunca una secreta.
-   - JUEZ_ORIGENES: SOLO el origen del enlace desplegado, sin ruta ni barra final. Por ejemplo, si el enlace es https://jaodeivid.github.io/IHC-Pixel-Bender/, usar https://jaodeivid.github.io. Confirmar con el enlace real.
-   - JUEZ_USUARIOS: correos de tu cuenta, compañeros y profesor (separados por comas). Deben ser cuentas registradas en el mismo Supabase. No subir la lista a GitHub.
+### Opción B: manual
 
-   ```powershell
-   $env:JUEZ_SUPABASE_URL = "TU_URL_SUPABASE"
-   $env:JUEZ_SUPABASE_KEY = "TU_CLAVE_PUBLICABLE"
-   $env:JUEZ_ORIGENES = "https://jaodeivid.github.io"
-   $env:JUEZ_USUARIOS = "tu-correo@example.com,compa@example.com"
-   python backend/juez/servidor.py
-   ```
+1. **New → Web Service** y conectar el repositorio.
+2. **Language:** Docker.
+3. **Dockerfile Path:** `backend/juez/Dockerfile.render`.
+4. **Plan:** Free.
+5. **Health Check Path:** `/api/salud`.
+6. Agregar las variables `JUEZ_EJECUTOR=local`, `JUEZ_CONCURRENCIA=1`, `JUEZ_COMPILA_SEGUNDOS=30`,
+   `JUEZ_ORIGENES`, `JUEZ_SUPABASE_URL`, `JUEZ_SUPABASE_KEY` y `JUEZ_USUARIOS`.
+7. Desplegar.
 
-4. En otra terminal, iniciar el túnel:
+### Conectar el frontend
 
-   ```powershell
-   ngrok http http://127.0.0.1:8765 --inspect=false
-   ```
+En `frontend/js/config.js`, reemplazar `URL_JUEZ_PUBLICA` por la URL de Render terminada en `/api/juez`:
 
-   Copiar la dirección HTTPS que muestra ngrok (dominio asignado a tu cuenta).
-   El túnel deja el servidor en localhost, sin abrir el puerto del router.
+```javascript
+export const URL_JUEZ_PUBLICA = 'https://pixel-bender-juez.onrender.com/api/juez'
+```
 
-5. En `frontend/js/services/juezService.js`, sustituir únicamente la línea:
+Hacer commit y push: el workflow de GitHub Pages vuelve a desplegar el frontend.
 
-   ```javascript
-   const URL_JUEZ_PUBLICA = ''
-   ```
+### Variables de entorno
 
-   por la dirección HTTPS asignada a tu cuenta, terminada en /api/juez.
-   Ejemplo ficticio (NO copiar el dominio de ejemplo):
+| Variable | Obligatoria | Descripción |
+| --- | --- | --- |
+| `JUEZ_SUPABASE_URL` | Sí | URL del proyecto Supabase, solo HTTPS. |
+| `JUEZ_SUPABASE_KEY` | Sí | Clave publicable (`sb_publishable_...`). Nunca una secreta. |
+| `JUEZ_ORIGENES` | Sí en producción | Origen exacto de GitHub Pages, sin ruta ni barra final. Ej.: `https://jaodeivid.github.io`. |
+| `JUEZ_USUARIOS` | Recomendada | Correos autorizados separados por comas. Si queda vacía, cualquier usuario autenticado de Supabase puede ejecutar. |
+| `JUEZ_EJECUTOR` | No | `local` en Render (por defecto en la imagen) o `docker` para el flujo antiguo. |
+| `JUEZ_CONCURRENCIA` | No | Evaluaciones simultáneas. Usar `1` en el plan free. |
+| `JUEZ_COMPILA_SEGUNDOS` | No | Tiempo máximo de compilación por caso (30 por defecto). |
+| `PORT` | La inyecta Render | El servidor la usa para escuchar en `0.0.0.0`. |
 
-   ```javascript
-   const URL_JUEZ_PUBLICA = 'https://TU-DOMINIO-NGROK/api/juez'
-   ```
+## Plan free de Render
 
-   Este valor sí es público; NO incluir una clave ni token en el código.
-
-6. Comprobar desde otra terminal (sustituir el dominio real):
-
-   ```powershell
-   curl.exe -H "ngrok-skip-browser-warning: true" https://TU-DOMINIO-NGROK/api/salud
-   ```
-
-   Debe devolver {"estado":"servidor_activo"}. Esto verifica solo el servidor y el túnel, no Docker. Después probar un programa real.
-
-7. Subir tus cambios mediante el flujo Git/PR habitual. El despliegue sigue siendo GitHub Pages; no se modifica el workflow. Una vez desplegado, cada compañero autorizado inicia sesión y entra a cualquier problema.
-
-### Cada vez que quieras habilitar la ejecución
-
-1. Encender la laptop y arrancar Docker Desktop.
-2. Abrir PowerShell, configurar las cuatro variables del paso 3 (si la terminal es nueva) y arrancar `python backend/juez/servidor.py`.
-3. Abrir otra terminal y ejecutar `ngrok http http://127.0.0.1:8765 --inspect=false`.
-4. Mantener ambas terminales abiertas y la laptop conectada a Internet, sin suspensión.
-
-Si el dominio asignado a tu cuenta se mantiene, NO necesitas volver a desplegar cada vez. Si cambia, actualizar URL_JUEZ_PUBLICA y volver a desplegar.
-Cuando quieras desactivar el juez, cerrar ngrok y el servidor con Ctrl+C. Las demás funcionalidades del sitio siguen independientes.
-El desarrollo local también puede abrir http://localhost:8765 o usar el servidor habitual de frontend en el puerto 5500.
-
-Fuentes oficiales:
-- https://ngrok.com/docs/pricing-limits/free-plan-limits
-- https://ngrok.com/docs/faq/browser-warning
-- https://ngrok.com/docs/gateway/agent/cli
-- https://supabase.com/docs/reference/javascript/auth-getuser
+- El servicio se suspende tras 15 minutos sin tráfico y tarda alrededor de un minuto en despertar.
+- La instancia free tiene 0.1 CPU y 512 MB de RAM; por eso la concurrencia se fija en 1 y los heaps de Java son pequeños.
+- Render puede reiniciar el servicio en cualquier momento; los borradores del editor viven en `sessionStorage`, así que no se pierden.
+- El plan free da 750 horas de instancia al mes por workspace; alcanza para un servicio.
 
 ## Verificar
 
 1. Abrir Problemas → Sandía (4A) → Solución explicada → Implementar.
 2. En Python, escribir:
+
    ```python
    w = int(input())
    print("YES" if w > 2 and w % 2 == 0 else "NO")
    ```
+
 3. Ejecutar ejemplo: debe aparecer Resultado correcto, con entrada 8 y salida YES.
 4. Enviar al juez y confirmar: debe mostrar Aceptado y 7 de 7 pruebas.
 5. Volver al paso 4 y escribir `print("YES")`. El ejemplo seguirá pasando, pero el envío completo debe dar Respuesta incorrecta.
 6. Probar `if` (error de compilación), `1/0` (error de ejecución) y `while True: pass` (tiempo excedido).
-7. Cambiar el selector a C++ o Java y escribir la solución correspondiente. Para Java, utilizar `public class Main`; para C++ se utiliza C++17. Cada lenguaje conserva su borrador mientras dure la sesión de la pestaña.
-8. Los otros siete problemas disponen de los mismos cinco pasos y utilizan sus propios datos de entrada y salida.
+7. Cambiar el selector a C++ o Java. Para Java usar `public class Main`; para C++ se usa C++17.
+
+Comprobar el servicio desde una terminal (la primera respuesta puede tardar por el arranque en frío):
+
+```powershell
+curl.exe https://pixel-bender-juez.onrender.com/api/salud
+```
+
+Debe devolver `{"estado":"servidor_activo"}`. Esto verifica el servidor y el HTTPS, no la compilación.
+Después hay que probar un programa real desde la interfaz.
+
+## Flujo local con Docker (opcional)
+
+El modo `docker` anterior sigue disponible para desarrollo en Windows con Docker Desktop:
+
+```powershell
+docker build -t pixel-bender-juez backend/juez
+$env:JUEZ_EJECUTOR = "docker"
+$env:JUEZ_SUPABASE_URL = "TU_URL_SUPABASE"
+$env:JUEZ_SUPABASE_KEY = "TU_CLAVE_PUBLICABLE"
+$env:JUEZ_ORIGENES = "http://localhost:5500"
+$env:JUEZ_USUARIOS = "tu-correo@example.com"
+python backend/juez/servidor.py
+```
+
+El modo `local` solo funciona en Linux (o en la imagen de Render), porque necesita `setuid`, `chown` y el sandbox compilado.
 
 ## Incorporar problemas
 
-El editor no contiene una lógica específica por problema para ejecutar o validar el código.
-Para un problema nuevo, registrar el problema en la base de datos habitual y agregar sus casos en `problem_examples` (position, input, output). El servicio de problemas existente los carga automáticamente; el editor utiliza esos casos sin modificar el juez ni el frontend. Debe existir por lo menos un ejemplo.
-Para los ocho problemas que ya tenían contenido estático, se usan sus ejemplos estáticos, coherentes con el enunciado visible, más casos adicionales definidos en `frontend/js/data/casosJuez.js`.
-El ejemplo de 71A ya no incluye el número de palabras en la salida y el de 339B utiliza ambos enteros de la primera línea, de acuerdo con el formato del problema.
+El editor no contiene lógica específica por problema. Para un problema nuevo, registrarlo en la
+base de datos habitual y agregar sus casos en `problem_examples` (position, input, output).
+El servicio de problemas existente los carga automáticamente; el editor usa esos casos sin modificar
+el juez ni el frontend. Debe existir por lo menos un ejemplo.
 
-El prototipo compara los tokens de salida respetando distinción entre mayúsculas y minúsculas, ignorando espacios y saltos de línea adicionales. Se admiten hasta 12 casos por envío, hasta 30 000 caracteres por código y por entrada/salida esperada, y un límite de tiempo por caso de 1 a 5000 ms. Cada caso se compila/ejecuta en un contenedor independiente. La memoria total de cada contenedor está limitada a 512 MB y no se muestra una medición ficticia de memoria. No se incorpora un ranking nuevo ni se persisten envíos en Supabase; el veredicto y el borrador se conservan en sessionStorage.
+Para los ocho problemas que ya tenían contenido estático se usan sus ejemplos estáticos, coherentes
+con el enunciado visible, más casos adicionales definidos en `frontend/js/data/casosJuez.js`.
+
+El juez compara los tokens de salida respetando mayúsculas y minúsculas, ignorando espacios y saltos
+de línea adicionales. Se admiten hasta 12 casos por envío, hasta 30 000 caracteres por código y por
+entrada/salida esperada, y un límite de tiempo por caso de 1 a 5000 ms. Cada caso se compila y ejecuta
+en un directorio temporal independiente. La salida se limita a 32 KB (archivos de 8 MB) y no se
+muestra una medición ficticia de memoria. No se incorpora un ranking nuevo ni se persisten envíos en
+Supabase; el veredicto y el borrador se conservan en sessionStorage.
 
 ## Seguridad y alcance
 
-El servidor escucha únicamente en 127.0.0.1. El túnel ngrok proporciona el HTTPS externo.
-Solo permite ejecutar a usuarios que iniciaron sesión y cuyo correo está en JUEZ_USUARIOS. El servidor comprueba el token con Supabase, restringe los orígenes y limita solicitudes a 8 por minuto por cuenta y 2 evaluaciones simultáneas.
+- Solo usuarios autenticados en Supabase pueden ejecutar código. Si `JUEZ_USUARIOS` está configurada,
+  además se exige que el correo esté en la lista.
+- Límite de 8 solicitudes por minuto por cuenta y `JUEZ_CONCURRENCIA` evaluaciones simultáneas.
+- El código del estudiante nunca se ejecuta directamente en Windows ni en el proceso principal.
+- Cada compilación/ejecución corre en un directorio temporal como usuario `65534` (sin privilegios),
+  con límites de CPU, memoria, procesos, archivos y descriptores.
+- Seccomp bloquea la creación de sockets `AF_INET`/`AF_INET6` y llamadas peligrosas como `ptrace`,
+  `mount`, `unshare` y `bpf`. Aun así el aislamiento es más débil que un contenedor por caso: no hay
+  namespace de red ni sistema de archivos de solo lectura.
+- Usar el juez solo con personas de confianza y durante prácticas/presentaciones. No es un servicio
+  público de competencias endurecido.
 
-Los contenedores no tienen red ni montajes de archivos de la laptop, utilizan un usuario sin privilegios, el sistema raíz de solo lectura, sin capacidades adicionales, y límites de tiempo, procesos, CPU, memoria y salida.
-El código del estudiante no se ejecuta directamente en Windows. Mantener Docker actualizado, usar el túnel únicamente durante prácticas/presentaciones y autorizar únicamente personas de confianza. No es un servicio público de competencias endurecido.
+Los casos provienen del frontend y no son casos secretos. Si el juez está desconectado o dormido,
+la interfaz advierte del error sin inventar un veredicto y conserva el borrador. Los visitantes pueden
+seguir navegando por el sistema; se les pide iniciar sesión solo cuando quieren ejecutar código.
 
-Los casos provienen del frontend y no son casos secretos. No se modifica el ranking ni se guardan envíos oficiales en Supabase. Si el juez está desconectado, la interfaz advierte del error sin inventar un veredicto y conserva el borrador. Los visitantes pueden seguir navegando por el sistema; se les pide iniciar sesión exclusivamente cuando quieren ejecutar código.
+## Pruebas
 
-Con Docker iniciado y la imagen construida, también puedes ejecutar las ocho pruebas automatizadas del juez:
+Con Docker iniciado y la imagen construida en modo `docker`, se pueden ejecutar las ocho pruebas
+automatizadas del juez:
 
 ```powershell
 python backend/juez/pruebaJuez.py
 ```
+
+En la imagen de Render, el modo `local` se prueba dentro del contenedor con `JUEZ_EJECUTOR=local`.
