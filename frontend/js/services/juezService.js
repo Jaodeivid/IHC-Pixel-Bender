@@ -1,6 +1,6 @@
 import { obtenerSesion } from './authService.js'
+import { URL_JUEZ_PUBLICA } from '../config.js'
 
-const URL_JUEZ_PUBLICA = 'https://unhearing-distaste-agenda.ngrok-free.dev/api/juez'
 const URL_JUEZ_LOCAL = 'http://127.0.0.1:8765/api/juez'
 const ES_LOCAL = ['localhost', '127.0.0.1'].includes(window.location.hostname)
 
@@ -27,7 +27,7 @@ export async function evaluarCodigo(lenguaje, codigo, casos, limite) {
         ...(!ES_LOCAL ? { 'ngrok-skip-browser-warning': 'true' } : {})
       },
       body: JSON.stringify({ lenguaje, codigo, casos, limite }),
-      signal: window.AbortSignal.timeout(390000)
+      signal: window.AbortSignal.timeout(900000)
     })
   } catch {
     throw new Error(

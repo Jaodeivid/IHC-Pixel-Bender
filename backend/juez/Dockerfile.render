@@ -1,0 +1,28 @@
+FROM debian:bookworm-slim AS sandbox-build
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends gcc libc6-dev libseccomp-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY backend/juez/sandbox.c /tmp/sandbox.c
+
+RUN gcc -O2 -Wall -Wextra -o /tmp/sandbox /tmp/sandbox.c -lseccomp
+
+FROM debian:bookworm-slim
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends python3 g++ openjdk-17-jdk-headless libseccomp2 ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=sandbox-build /tmp/sandbox /opt/juez/sandbox
+COPY backend/juez/servidor.py /opt/juez/servidor.py
+
+ENV JUEZ_EJECUTOR=local \
+    JUEZ_SANDBOX=/opt/juez/sandbox \
+    JUEZ_CONCURRENCIA=1 \
+    JUEZ_COMPILA_SEGUNDOS=30 \
+    PYTHONUNBUFFERED=1
+
+EXPOSE 10000
+
+CMD ["python3", "-I", "/opt/juez/servidor.py"]

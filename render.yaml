@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: pixel-bender-juez
+    runtime: docker
+    plan: free
+    region: oregon
+    dockerfilePath: ./backend/juez/Dockerfile.render
+    dockerContext: .
+    healthCheckPath: /api/salud
+    autoDeployTrigger: commit
+    envVars:
+      - key: JUEZ_EJECUTOR
+        value: local
+      - key: JUEZ_CONCURRENCIA
+        value: "1"
+      - key: JUEZ_COMPILA_SEGUNDOS
+        value: "30"
+      - key: JUEZ_ORIGENES
+        value: https://jaodeivid.github.io
+      - key: JUEZ_SUPABASE_URL
+        sync: false
+      - key: JUEZ_SUPABASE_KEY
+        sync: false
+      - key: JUEZ_USUARIOS
+        sync: false
