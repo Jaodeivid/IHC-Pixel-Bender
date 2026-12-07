@@ -25,29 +25,40 @@ export function montarRankingProblema(vista, { params }) {
     auth.user?.email?.split('@')[0] ||
     'Aprendiz'
 
-  let lenguaje = rankingWatermelon.envioActual.lenguaje
+  const lenguajes = {
+    python: 'Python 3',
+    cpp: 'C++17',
+    java: 'Java 17'
+  }
+
+  let envioActual = null
 
   try {
-    const progreso = JSON.parse(window.sessionStorage.getItem('rutaGuiada4A') || 'null')
-    const lenguajes = {
-      python: 'Python 3',
-      cpp: 'C++17',
-      java: 'Java 21'
-    }
+    const guardado = JSON.parse(window.sessionStorage.getItem('editorProblema:4A') || '{}')
 
-    lenguaje = lenguajes[progreso?.lenguaje] || lenguaje
+    const veredicto = guardado.veredicto
+
+    if (veredicto?.resultado?.estado === 'accepted') {
+      const tiempos = (veredicto.resultado.pruebas ?? [])
+        .map((prueba) => prueba.tiempo)
+        .filter(Number.isFinite)
+
+      if (tiempos.length > 0) {
+        envioActual = {
+          usuario: nombreUsuario,
+          tiempo: Math.max(...tiempos),
+          lenguaje: lenguajes[veredicto.lenguaje] ?? 'Desconocido',
+          actual: true
+        }
+      }
+    }
   } catch {
-    lenguaje = rankingWatermelon.envioActual.lenguaje
+    envioActual = null
   }
 
   const participantes = [
     ...rankingWatermelon.participantes,
-    {
-      usuario: nombreUsuario,
-      tiempo: rankingWatermelon.envioActual.tiempo,
-      lenguaje,
-      actual: true
-    }
+    ...(envioActual ? [envioActual] : [])
   ].sort((a, b) => a.tiempo - b.tiempo)
 
   const filas = participantes
@@ -129,7 +140,13 @@ export function montarRankingProblema(vista, { params }) {
         </div>
 
         <p class="ranking-problema__nota">
-          ⓘ Solo se muestran envíos aceptados. Los resultados son simulados.
+          ⓘ Los participantes de referencia son simulados.
+          ${
+            envioActual
+              ? 'Tu tiempo corresponde a una ejecución aceptada por el juez.'
+              : 'Envía una solución aceptada para comparar tu tiempo.'
+          }
+          Esta clasificación es de demostración.
         </p>
       </section>
     </main>

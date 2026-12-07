@@ -212,8 +212,15 @@ export function crearEditorProblema({ data, titulo, casos, soluciones, contenido
             </tbody>
           </table>
         </div>
-        <p class="resultados-pruebas__nota">Evaluación real de los casos disponibles para este problema. No modifica el ranking existente.</p>
-        <a class="btn problema__ver-ranking" href="${base}/ranking" data-ranking-problema>♜ Ver ranking del problema →</a>
+        <p class="resultados-pruebas__nota">
+          Evaluación real de los casos disponibles para este problema.
+          El tiempo de tu envío se utilizará para compararlo con el ranking de demostración.
+        </p>
+        ${
+          correcto
+            ? `<a class="btn problema__ver-ranking" href="${base}/ranking" data-ranking-problema>♜ Ver ranking del problema →</a>`
+            : ''
+        }
       </section>
     `
   }
