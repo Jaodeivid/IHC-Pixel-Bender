@@ -89,6 +89,7 @@ export function montarRanking(vista) {
 
     const clasificacionUsuario = {
       ...clasificacionActual,
+      posicion: estadisticas.resueltos > 0 ? clasificacionActual.posicion : null,
       resueltos: estadisticas.resueltos,
       puntos: estadisticas.puntos
     }

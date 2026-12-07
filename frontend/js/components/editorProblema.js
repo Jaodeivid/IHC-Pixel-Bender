@@ -135,7 +135,6 @@ export function crearEditorProblema({ data, titulo, casos, soluciones, contenido
 
       <div class="codigo-resuelto__cabecera">
         <button type="button" class="btn btn--sm btn--ghost" data-ruta-accion="ejecutar" ${ejemplo ? '' : 'disabled'}>▶ Ejecutar ejemplo</button>
-        <button type="button" class="btn btn--sm" data-ruta-accion="enviar" ${ejemplo ? '' : 'disabled'}>Enviar al juez</button>
       </div>
 
       <details class="ejemplo ejemplo--plegable consola" id="resultadoEjecucion">
