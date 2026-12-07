@@ -14,9 +14,5 @@ export const rankingWatermelon = {
     { usuario: 'mateo.dev', tiempo: 17, lenguaje: 'C++17' },
     { usuario: 'camila_code', tiempo: 19, lenguaje: 'C++17' },
     { usuario: 'nicolas.py', tiempo: 20, lenguaje: 'Python 3' }
-  ],
-  envioActual: {
-    tiempo: 46,
-    lenguaje: 'Python 3'
-  }
+  ]
 }
