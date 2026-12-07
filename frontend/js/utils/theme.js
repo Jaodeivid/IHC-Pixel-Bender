@@ -1,4 +1,4 @@
-const CLAVE_TEMA = 'tema' // 'dark' | 'light'; sin valor = seguir al sistema
+const CLAVE_TEMA = 'tema' // 'dark' | 'light' | 'system'
 const CLAVE_PREFS = 'prefs'
 
 const VALIDOS = {
@@ -23,13 +23,6 @@ const escribir = (clave, valor) => {
     /* modo privado: solo no se guarda */
   }
 }
-const borrar = (clave) => {
-  try {
-    localStorage.removeItem(clave)
-  } catch {
-    /* modo privado */
-  }
-}
 
 // main.js se suscribe aquí para guardar las preferencias en la cuenta cuando hay sesión.
 const oyentes = new Set()
@@ -40,19 +33,22 @@ const avisar = () => oyentes.forEach((fn) => fn())
 export const temaActual = () =>
   document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'
 
-/** 'light' | 'dark' | 'system' */
+/** 'light' | 'dark' | 'system' (sin nada guardado = claro) */
 export const preferenciaTema = () => {
   const guardado = leer(CLAVE_TEMA)
-  return guardado === 'dark' || guardado === 'light' ? guardado : 'system'
+  return VALIDOS.tema.includes(guardado) ? guardado : 'light'
 }
 
-function fijarTema(preferencia) {
-  if (preferencia === 'light' || preferencia === 'dark') escribir(CLAVE_TEMA, preferencia)
-  else borrar(CLAVE_TEMA)
+function aplicarTema(preferencia) {
   const oscuro =
     preferencia === 'dark' ||
     (preferencia === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
   document.documentElement.dataset.theme = oscuro ? 'dark' : 'light'
+}
+
+function fijarTema(preferencia) {
+  escribir(CLAVE_TEMA, preferencia)
+  aplicarTema(preferencia)
 }
 
 export function establecerTema(preferencia) {
@@ -103,16 +99,18 @@ export function guardarPreferencias(parciales) {
 /** Todo lo que se guarda en la cuenta (profiles.preferences). */
 export const preferenciasActuales = () => ({ tema: preferenciaTema(), ...obtenerPreferencias() })
 
-/** Aplica lo que viene de la base de datos sin volver a guardarlo. */
+/** Aplica lo que viene de la base de datos sin volver a guardarlo.
+ *  La elección de este dispositivo manda: el tema remoto solo se usa si nunca se eligió uno aquí. */
 export function aplicarPreferenciasRemotas(remotas = {}) {
-  if (VALIDOS.tema.includes(remotas.tema)) fijarTema(remotas.tema)
+  if (leer(CLAVE_TEMA) === null && VALIDOS.tema.includes(remotas.tema)) fijarTema(remotas.tema)
   fijarPrefs(remotas)
 }
 
 /** Llamar una vez al arrancar. */
 export function iniciarPreferencias() {
   aplicar(obtenerPreferencias())
+  aplicarTema(preferenciaTema())
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
-    if (preferenciaTema() === 'system') fijarTema('system')
+    if (preferenciaTema() === 'system') aplicarTema('system')
   })
 }
