@@ -1,6 +1,6 @@
 import { obtenerSesion } from './authService.js'
 
-const URL_JUEZ_PUBLICA = ''
+const URL_JUEZ_PUBLICA = 'https://unhearing-distaste-agenda.ngrok-free.dev/api/juez'
 const URL_JUEZ_LOCAL = 'http://127.0.0.1:8765/api/juez'
 const ES_LOCAL = ['localhost', '127.0.0.1'].includes(window.location.hostname)
 
