@@ -538,23 +538,33 @@ export function montarProblema(vista, { params }) {
       </div>`
 
       const configurarAccesosRuta = () => {
-        const pasos = main.querySelectorAll('.ruta-guiada__lista .ruta-guiada__paso')
-        for (const numero of [4, 5]) {
-          const paso = pasos[numero - 1]
-          if (!paso) continue
-          const boton = document.createElement('button')
-          boton.type = 'button'
-          boton.className = 'ruta-juez__acceso'
-          boton.dataset.rutaAccion = 'ir-paso'
-          boton.dataset.paso = String(numero)
-          boton.setAttribute(
-            'aria-label',
-            numero === 4 ? 'Ir al paso 4: Implementar' : 'Ir al paso 5: Revisar resultado'
-          )
-          while (paso.firstChild) boton.appendChild(paso.firstChild)
-          paso.appendChild(boton)
-        }
-      }
+  const pasos = main.querySelectorAll(
+    '.ruta-guiada__lista .ruta-guiada__paso'
+  )
+
+  pasos.forEach((paso, indice) => {
+    const numero = indice + 1
+
+    if (numero >= pasoActual) {
+      paso.style.cursor = 'default'
+      return
+    }
+
+    const boton = document.createElement('button')
+
+    boton.type = 'button'
+    boton.className = 'ruta-juez__acceso'
+    boton.dataset.rutaAccion = 'ir-paso'
+    boton.dataset.paso = String(numero)
+    boton.setAttribute('aria-label', `Volver al paso ${numero}`)
+
+    while (paso.firstChild) {
+      boton.appendChild(paso.firstChild)
+    }
+
+    paso.appendChild(boton)
+  })
+}
 
       configurarAccesosRuta()
       hacerPlegables(main.querySelector('.problema__contenido'))
@@ -624,7 +634,13 @@ export function montarProblema(vista, { params }) {
       if (!mostrarRuta) return
 
       const actualizarPaso = (nuevoPaso) => {
-        if (nuevoPaso < 1 || nuevoPaso > maximoPaso || !main.isConnected) return
+  if (
+    !Number.isInteger(nuevoPaso) ||
+    nuevoPaso < 1 ||
+    nuevoPaso > maximoPaso ||
+    nuevoPaso > pasoActual + 1 ||
+    !main.isConnected
+  ) return
 
         const nuevaSeccion = nuevoPaso >= 3 ? 'solucion' : ''
 
@@ -791,10 +807,18 @@ if (enviar) {
         const accion = boton.dataset.rutaAccion
 
         if (accion === 'ir-paso') {
-          const destino = Number(boton.dataset.paso)
-          if (destino === 4 || destino === 5) actualizarPaso(destino)
-          return
-        }
+  const destino = Number(boton.dataset.paso)
+
+  if (
+    Number.isInteger(destino) &&
+    destino >= 1 &&
+    destino < pasoActual
+  ) {
+    actualizarPaso(destino)
+  }
+
+  return
+}
 
         if (accion === 'anterior') {
           actualizarPaso(pasoActual - 1)
