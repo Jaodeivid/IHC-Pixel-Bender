@@ -11,6 +11,10 @@ import {
 import { crearModalSalirRuta } from '../components/modalSalirRuta.js'
 import { crearCargaProblema, crearErrorProblema } from '../components/estadosProblema.js'
 import { obtenerSesionProgreso } from '../services/progresoService.js'
+import {
+  crearDiscusionProblema,
+  enlazarDiscusionProblema
+} from '../components/discusionProblema.js'
 
 const TABS = [
   { id: '', etiqueta: 'Enunciado' },
@@ -275,15 +279,6 @@ export function montarProblema(vista, { params }) {
         guardarProgresoRuta(progresoRuta, claveProgresoRuta)
       }
 
-      const proximamente = (texto) => `
-      <div class="banner banner--warning">
-        <span class="banner__icon" aria-hidden="true">!</span>
-        <div class="banner__body">
-          <span class="banner__title">Próximamente</span>
-          <span>${texto}</span>
-        </div>
-      </div>`
-
       const contenidoEnunciadoOriginal = `
       <h1 class="problema__titulo">${titulo}</h1>
       ${data.summary ? `<p class="problema__resumen">${escaparHtml(data.summary)}</p>` : ''}
@@ -457,8 +452,8 @@ export function montarProblema(vista, { params }) {
         '': pasoActual === 2 ? contenidoEntender : contenidoEnunciado,
         solucion: contenidoSolucion,
         discusion: `
-        <h1 class="problema__titulo">Discusión</h1>
-        ${proximamente('Aquí podrás comentar el problema con otros usuarios.')}`
+          <h1 class="problema__titulo">${titulo}</h1>
+          ${crearDiscusionProblema(data.code)}`
       }[seccion]
 
       main.innerHTML = `
@@ -535,35 +530,36 @@ export function montarProblema(vista, { params }) {
       </div>`
 
       const configurarAccesosRuta = () => {
-  const pasos = main.querySelectorAll(
-    '.ruta-guiada__lista .ruta-guiada__paso'
-  )
+        const pasos = main.querySelectorAll('.ruta-guiada__lista .ruta-guiada__paso')
 
-  pasos.forEach((paso, indice) => {
-    const numero = indice + 1
+        pasos.forEach((paso, indice) => {
+          const numero = indice + 1
 
-    if (numero >= pasoActual) {
-      paso.style.cursor = 'default'
-      return
-    }
+          if (numero >= pasoActual) {
+            paso.style.cursor = 'default'
+            return
+          }
 
-    const boton = document.createElement('button')
+          const boton = document.createElement('button')
 
-    boton.type = 'button'
-    boton.className = 'ruta-juez__acceso'
-    boton.dataset.rutaAccion = 'ir-paso'
-    boton.dataset.paso = String(numero)
-    boton.setAttribute('aria-label', `Volver al paso ${numero}`)
+          boton.type = 'button'
+          boton.className = 'ruta-juez__acceso'
+          boton.dataset.rutaAccion = 'ir-paso'
+          boton.dataset.paso = String(numero)
+          boton.setAttribute('aria-label', `Volver al paso ${numero}`)
 
-    while (paso.firstChild) {
-      boton.appendChild(paso.firstChild)
-    }
+          while (paso.firstChild) {
+            boton.appendChild(paso.firstChild)
+          }
 
-    paso.appendChild(boton)
-  })
-}
+          paso.appendChild(boton)
+        })
+      }
 
       configurarAccesosRuta()
+      if (seccion === 'discusion') {
+        enlazarDiscusionProblema(main, data.code)
+      }
       hacerPlegables(main.querySelector('.problema__contenido'))
 
       const mostrarEnConsola = (html, estado, abrir = false) => {
@@ -631,13 +627,14 @@ export function montarProblema(vista, { params }) {
       if (!mostrarRuta) return
 
       const actualizarPaso = (nuevoPaso) => {
-  if (
-    !Number.isInteger(nuevoPaso) ||
-    nuevoPaso < 1 ||
-    nuevoPaso > maximoPaso ||
-    nuevoPaso > pasoActual + 1 ||
-    !main.isConnected
-  ) return
+        if (
+          !Number.isInteger(nuevoPaso) ||
+          nuevoPaso < 1 ||
+          nuevoPaso > maximoPaso ||
+          nuevoPaso > pasoActual + 1 ||
+          !main.isConnected
+        )
+          return
 
         const nuevaSeccion = nuevoPaso >= 3 ? 'solucion' : ''
 
@@ -747,24 +744,15 @@ export function montarProblema(vista, { params }) {
         try {
           const sesionEnvio = obtenerSesionProgreso()
 
-const resultado = await editor.ejecutar(
-  lenguaje,
-  codigoFuente,
-  enviar
-)
+          const resultado = await editor.ejecutar(lenguaje, codigoFuente, enviar)
 
-if (!main.isConnected) return
+          if (!main.isConnected) return
 
-if (enviar) {
-  editor.guardarVeredicto(
-    lenguaje,
-    resultado,
-    codigoFuente,
-    sesionEnvio
-  )
+          if (enviar) {
+            editor.guardarVeredicto(lenguaje, resultado, codigoFuente, sesionEnvio)
 
-  actualizarPaso(5)
-} else {
+            actualizarPaso(5)
+          } else {
             mostrarEnConsola(
               editor.resultadoHtml(resultado),
               resultado.pruebas[0].estado === 'accepted' ? '✓ Correcto' : '✕ Revisar',
@@ -804,18 +792,14 @@ if (enviar) {
         const accion = boton.dataset.rutaAccion
 
         if (accion === 'ir-paso') {
-  const destino = Number(boton.dataset.paso)
+          const destino = Number(boton.dataset.paso)
 
-  if (
-    Number.isInteger(destino) &&
-    destino >= 1 &&
-    destino < pasoActual
-  ) {
-    actualizarPaso(destino)
-  }
+          if (Number.isInteger(destino) && destino >= 1 && destino < pasoActual) {
+            actualizarPaso(destino)
+          }
 
-  return
-}
+          return
+        }
 
         if (accion === 'anterior') {
           actualizarPaso(pasoActual - 1)
