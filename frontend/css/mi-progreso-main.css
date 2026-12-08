@@ -1,0 +1,704 @@
+/* ===== VARIABLES Y BASE ===== */
+:root {
+  --bg-light: #F0F8FA;
+  --card-bg: #FFFFFF;
+  --card-border: #D4E1E5;
+  --primary: #08758C;
+  --primary-dark: #086579;
+  --secondary: #DCEFF3;
+  --text-main: #19343D;
+  --text-secondary: #71858C;
+  --text-muted: #A0AEC0;
+  --radius: 8px;
+  --radius-card: 12px;
+  --transition: 0.2s ease;
+}
+
+/* ===== PÁGINA PRINCIPAL ===== */
+.mi-progreso-page {
+  background: var(--bg-light);
+  min-height: 100vh;
+  font-family: 'Sora', 'DM Sans', sans-serif;
+}
+
+/* ===== CONTENEDOR ===== */
+.mi-progreso-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+/* ===== 1. ENCADENADO DE SECCIÓN ===== */
+.section-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.section-header .label {
+  display: inline-flex;
+  padding: 4px 8px;
+  background: var(--primary);
+  color: white;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  border-radius: 4px;
+}
+
+.section-header h1 {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--text-main);
+  margin: 0;
+}
+
+.section-header .subtitle {
+  font-size: 14px;
+  color: var(--text-secondary);
+  margin: 0;
+  margin-left: 16px;
+}
+
+/* ===== BOTÓN CONTINUAR RUTA GUIADA ===== */
+.btn-continuar {
+  margin-left: auto;
+  align-self: center;
+  height: 42px;
+  padding: 0 18px;
+  background: var(--primary);
+  color: white;
+  font-size: 14px;
+  font-weight: 600;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: var(--transition);
+}
+
+.btn-continuar:hover {
+  background: var(--primary-dark);
+}
+
+.btn-continuar:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+
+/* ===== 2. TARJETAS DE INDICADORES ===== */
+.indicadores {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.tarjeta-indicador {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-card);
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  transition: var(--transition);
+}
+
+.tarjeta-indicador:hover {
+  border-color: var(--primary);
+  box-shadow: 0 2px 6px rgba(8, 117, 140, 0.08);
+}
+
+.tarjeta-indicador .icono-contenedor {
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.tarjeta-indicador .icono {
+  width: 20px;
+  height: 20px;
+}
+
+.tarjeta-indicador .contenido {
+  flex: 1;
+}
+
+.tarjeta-indicador .etiqueta {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-bottom: 4px;
+  display: block;
+}
+
+.tarjeta-indicador .valor {
+  font-size: 26px;
+  font-weight: 600;
+  color: var(--text-main);
+  margin: 0;
+}
+
+.tarjeta-indicador .complementario {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-top: 4px;
+  display: block;
+}
+
+/* ===== 3. BARRA DE PROGRESO DE NIVEL ===== */
+.progreso-nivel {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-card);
+  padding: 20px;
+  margin-bottom: 24px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.progreso-nivel .info-nivel {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  flex: 1;
+}
+
+.progreso-nivel .etiqueta-nivel {
+  font-size: 12px;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.progreso-nivel .nivel-actual {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.progreso-nivel .flecha {
+  width: 24px;
+  height: 24px;
+  opacity: 0.7;
+}
+
+.progreso-nivel .etiqueta-siguiente {
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.progreso-nivel .nivel-siguiente {
+  color: var(--primary);
+  font-weight: 600;
+  font-size: 14px;
+
+}
+
+.progreso-nivel .barra-progreso {
+  flex: 1;
+  height: 8px;
+  background: var(--secondary);
+  border-radius: 4px;
+  overflow: hidden;
+  margin-left: 16px;
+}
+
+.progreso-nivel .relleno-progreso {
+  height: 100%;
+  width: 60%;
+  background: var(--primary);
+  border-radius: 4px;
+  transition: var(--transition);
+}
+
+/* Texto del progreso */
+.progreso-texto {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.progreso-texto .izquierda {
+  color: var(--text-main);
+}
+
+.progreso-texto .derecha {
+  color: var(--primary);
+}
+
+/* ===== 4. ACTIVIDAD SEMANALICE Y INSIGNIAS ===== */
+.contenido-abajo {
+  display: grid;
+  grid-template-columns: 57% 43%;
+  gap: 24px;
+  margin-bottom: 24px;
+}
+
+@media (max-width: 768px) {
+  .contenido-abajo {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+}
+
+/* --- ACTIVIDAD SEMANANAL --- */
+.tarjeta-actividad {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+
+.tarjeta-actividad .cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--card-border);
+}
+
+.tarjeta-actividad .titulo {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text-main);
+  margin: 0;
+}
+
+.tarjeta-actividad .subtitulo {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin: 4px 0 0;
+}
+
+.tarjeta-actividad .etiqueta-contador {
+  position: absolute;
+  top: 20px;
+  right: 24px;
+  background: var(--secondary);
+  color: var(--primary);
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 10px;
+}
+
+.tarjeta-actividad .dias-semana {
+  padding: 24px;
+  display: flex;
+  gap: 24px;
+  justify-content: space-between;
+}
+
+.tarjeta-actividad .dia {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 40px;
+}
+
+.tarjeta-actividad .dia .abreviatura {
+  font-size: 11px;
+  color: var(--text-secondary);
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+
+.tarjeta-actividad .dia .cantidad {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--primary);
+  margin-bottom: 4px;
+  min-height: 18px;
+}
+
+.tarjeta-actividad .dia-dia-actual .abreviatura,
+.tarjeta-actividad .dia-dia-actual .cantidad {
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.tarjeta-actividad .barra-dia {
+  width: 6px;
+  background: var(--secondary);
+  border-radius: 3px;
+  overflow: hidden;
+  margin-top: 4px;
+  height: 80px;
+  position: relative;
+}
+
+.tarjeta-actividad .barra-dia .relleno {
+  width: 100%;
+  background: var(--primary);
+  border-radius: 3px;
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  transition: var(--transition);
+  height: 0%;
+}
+
+/* Height: 0% por defecto, los datos-setearán el porcentaje real */
+.tarjeta-actividad .dia-dia-actual .barra-dia .relleno {
+  /* Se usa el data-attribute para la altura, no height fijo */
+}
+
+.tarjeta-actividad .dia[data-dia="Lun"] .relleno { height: 20%; }
+.tarjeta-actividad .dia[data-dia="Mar"] .relleno { height: 40%; }
+.tarjeta-actividad .dia[data-dia="Mié"] .relleno { height: 20%; }
+.tarjeta-actividad .dia[data-dia="Jue"] .relleno { height: 0%; }
+.tarjeta-actividad .dia[data-dia="Vie"] .relleno { height: 40%; }
+.tarjeta-actividad .dia[data-dia="Sáb"] .relleno { height: 20%; }
+.tarjeta-actividad .dia[data-dia="Dom"] .relleno { height: 20%; }
+.tarjeta-actividad .dia[data-dia="Mar"] .relleno { height: 40%; }
+.tarjeta-actividad .dia[data-dia="Mié"] .relleno { height: 20%; }
+.tarjeta-actividad .dia[data-dia="Jue"] .relleno { height: 0%; }
+.tarjeta-actividad .dia[data-dia="Vie"] .relleno { height: 40%; }
+.tarjeta-actividad .dia[data-dia="Sáb"] .relleno { height: 20%; }
+.tarjeta-actividad .dia[data-dia="Dom"] .relleno { height: 20%; }
+
+/* --- INSIGNIAS --- */
+.tarjeta-insignias {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+}
+
+.tarjeta-insignias .cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--card-border);
+}
+
+.tarjeta-insignias .titulo {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text-main);
+  margin: 0;
+}
+
+.tarjeta-insignias .subtitulo {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin: 4px 0 0;
+}
+
+.tarjeta-insignias .etiqueta-contador {
+  background: var(--secondary);
+  color: var(--primary);
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 10px;
+}
+
+.tarjeta-insignias .contenido-insignias {
+  padding: 24px;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+
+.tarjeta-insignia {
+  height: auto;
+  min-height: 56px;
+}
+
+.tarjeta-insignia {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius);
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 48px;
+  transition: var(--transition);
+}
+
+.tarjeta-insignia:hover {
+  border-color: var(--primary);
+}
+
+.tarjeta-insignia .icono-medalla {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+}
+
+.tarjeta-insignia .icono-candado {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+}
+
+.tarjeta-insignia .info {
+  flex: 1;
+}
+
+.tarjeta-insignia .titulo-insignia {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-main);
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+.tarjeta-insignia .subtitulo-insignia {
+  font-size: 11px;
+  color: var(--text-secondary);
+  margin: 2px 0 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tarjeta-insignia .etiqueta-estado {
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  text-transform: uppercase;
+}
+
+.tarjeta-insignia .etiqueta-desbloqueada {
+  background: var(--secondary);
+  color: var(--primary);
+}
+
+.tarjeta-insignia .etiqueta-bloqueada {
+  background: var(--bg-light);
+  color: var(--text-muted);
+}
+
+/* ===== 5. MIS ENVÍOS RECENTES ===== */
+.seccion-ultimos-envios {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  margin-top: 24px;
+}
+
+.seccion-ultimos-envios .cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--card-border);
+}
+
+.seccion-ultimos-envios .titulo {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text-main);
+  margin: 0;
+}
+
+.seccion-ultimos-envios .subtitulo {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin: 4px 0 0;
+}
+
+.filtros {
+  display: flex;
+  gap: 12px;
+  padding: 0 24px 24px;
+}
+
+.filtro {
+  flex: 1;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius);
+  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.filtro:hover {
+  border-color: var(--primary);
+}
+
+.filtro .icono {
+  width: 16px;
+  height: 16px;
+  opacity: 0.7;
+}
+
+.filtro .texto {
+  font-size: 13px;
+  color: var(--text-main);
+  white-space: nowrap;
+}
+
+.filtro .chevron {
+  width: 12px;
+  height: 12px;
+  opacity: 0.5;
+  transition: transform var(--transition);
+}
+
+.filtro.abierto .chevron {
+  transform: rotate(180deg);
+}
+
+.filtro .opciones {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  margin-top: 8px;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius);
+  padding: 8px 0;
+  min-width: 180px;
+  z-index: 100;
+  display: none;
+}
+
+.filtro .opciones.abierto {
+  display: block;
+}
+
+.filtro .opcion {
+  padding: 8px 16px;
+  font-size: 13px;
+  color: var(--text-main);
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.filtro .opcion:hover {
+  background: var(--secondary);
+  color: var(--primary);
+}
+
+.filtro .opcion .icono-check {
+  display: none;
+}
+
+.filtro.abierto .opcion .icono-check {
+  display: inline-block;
+  margin-right: 4px;
+  color: var(--primary);
+}
+
+/* ===== TABLA DE ENVÍOS RECIENTES ===== */
+.tabla-envios {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.tabla-envios thead {
+  background: var(--secondary);
+}
+
+.tabla-envios th {
+  padding: 16px 24px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-secondary);
+  font-weight: 600;
+  text-align: left;
+}
+
+.tabla-envios td {
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--card-border);
+  transition: var(--transition);
+}
+
+.tabla-envios tr:hover td {
+  background: var(--secondary);
+}
+
+.tabla-envios .col-problema {
+  font-weight: 600;
+  color: var(--text-main);
+  font-size: 13px;
+}
+
+.tabla-envios .col-lenguaje {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.tabla-envios .col-veredicto .etiqueta {
+  display: inline-flex;
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 4px;
+  height: 24px;
+  align-items: center;
+  gap: 4px;
+}
+
+.tabla-envios .col-veredicto .icono-pequeno {
+  width: 12px;
+  height: 12px;
+}
+
+.tabla-envios .col-fecha {
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+
+.tabla-envios .col-acion {
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.tabla-envios .col-acion:hover {
+  text-decoration: underline;
+}
+
+/* Etiquetas de veredicto */
+.etiqueta-veredicto-Aceptado {
+  background: #E3F3EA;
+  color: #1E7E34;
+}
+
+.etiqueta-veredicto-Incorrecta {
+  background: #FCE8E8;
+  color: #DC2626;
+}
+
+.etiqueta-veredicto-TiempoExcedido {
+  background: #FFF2CF;
+  color: #D97706;
+}
+
+.etiqueta-veredicto-ErrorCompilacion {
+  background: #FCE8E8;
+  color: #DC2626;
+}
