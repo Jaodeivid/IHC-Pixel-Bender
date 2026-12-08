@@ -707,6 +707,33 @@
 .col-fecha { width: 20%; }
 .col-acion { width: 14%; }
 
+/* --- Header y filtros para Mis envíos recientes --- */
+.header-con {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.filtros-contenedor {
+  display: flex;
+  width: 100%;
+}
+
+.filtros-contenedor .titulo {
+  margin-right: auto; /* Empuja los filtros a la derecha */
+}
+
+.filtros-contenedor .filtros {
+  display: flex;
+  gap: 12px;
+}
+
+.filtro {
+  flex: 1;
+  min-width: 140px;
+}
+
 /* Etiquetas de veredicto (solo texto, sin íconos) */
 .etiqueta-veredicto-Aceptado {
   background: #E3F3EA;
