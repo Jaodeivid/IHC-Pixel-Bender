@@ -1,4 +1,5 @@
 import { HERO } from '../data/hero.js'
+import { obtenerEstadisticasProblemas } from '../services/resultadosProblemas.js'
 
 export function montarInicio(vista) {
   const pasos = [
@@ -52,6 +53,14 @@ export function montarInicio(vista) {
 }
 
 export function montarMiProgreso(vista) {
+  const { resueltos } = obtenerEstadisticasProblemas()
+
+  const problemasPorNivel = 5
+  const nivelActual = Math.floor(resueltos / problemasPorNivel) + 1
+  const nivelSiguiente = nivelActual + 1
+  const avanceNivel = resueltos % problemasPorNivel
+  const porcentaje = (avanceNivel / problemasPorNivel) * 100
+
   vista.innerHTML = `
     <section class="mi-progreso-page">
       <div class="mi-progreso-container">
@@ -78,8 +87,8 @@ export function montarMiProgreso(vista) {
             </div>
             <div class="contenido">
               <div class="etiqueta">Problemas resueltos</div>
-              <div class="valor">3</div>
-              <div class="complementario">1 esta semana</div>
+<div class="valor">${resueltos}</div>
+<div class="complementario">Problemas únicos</div>
             </div>
           </div>
 
@@ -113,21 +122,23 @@ export function montarMiProgreso(vista) {
           <div class="info-nivel">
             <div>
               <div class="etiqueta-nivel">Nivel actual</div>
-              <div class="nivel-actual">Nivel 1</div>
+              <div class="nivel-actual">Nivel ${nivelActual}</div>
             </div>
             <svg class="flecha" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
             <div>
               <div class="etiqueta-siguiente">Siguiente nivel</div>
-              <div class="nivel-siguiente">Nivel 2</div>
+              <div class="nivel-siguiente">Nivel ${nivelSiguiente}</div>
             </div>
           </div>
           <div class="barra-progreso">
-            <div class="relleno-progreso" style="width: 60%"></div>
+            <div class="relleno-progreso" style="width: ${porcentaje}%"></div>
           </div>
           <div class="progreso-texto">
-            <span class="izquierda">3 de 5 problemas para subir de nivel</span>
-            <span class="derecha">60 %</span>
-          </div>
+  <span class="izquierda">
+    ${avanceNivel} de ${problemasPorNivel} problemas para subir de nivel
+  </span>
+  <span class="derecha">${porcentaje} %</span>
+</div>
         </div>
 
         <!-- 4. Actividad semanal e insignias -->
@@ -318,6 +329,83 @@ export function montarMiProgreso(vista) {
     </section>
   `
 }
+
+
+function montarProgresoVacio(vista) {
+  vista.innerHTML = `
+    <section class="mi-progreso-page">
+      <div class="mi-progreso-container">
+
+        <header class="progreso-vacio-encabezado">
+          <span>TU APRENDIZAJE</span>
+          <h1>Mi progreso</h1>
+          <p>Sigue tus avances y retoma tus soluciones.</p>
+        </header>
+
+        <div class="progreso-vacio-tarjeta">
+          <div class="progreso-vacio-contenido">
+
+            <div class="progreso-vacio-icono">
+              <svg
+                width="26"
+                height="26"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="6" cy="5" r="2.5"/>
+                <circle cx="18" cy="19" r="2.5"/>
+                <path d="M8.5 5H15a3 3 0 0 1 3 3v1a3 3 0 0 1-3 3H9a3 3 0 0 0 0 6h6.5"/>
+              </svg>
+            </div>
+
+            <h2>Aún no has resuelto ningún problema</h2>
+
+            <p>
+              Tu progreso aparecerá aquí después de tu primera solución.
+            </p>
+
+            <div class="progreso-vacio-acciones">
+              <a
+                class="progreso-vacio-primario"
+                href="#/ruta-guiada"
+              >
+                Empezar ruta guiada
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M5 12h14M12 5l7 7-7 7"/>
+                </svg>
+              </a>
+
+              <a
+                class="progreso-vacio-secundario"
+                href="#/problemas"
+              >
+                Explorar problemas
+              </a>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+    </section>
+  `
+}
+
 
 export function montarRanking(vista) {
   vista.innerHTML = `
