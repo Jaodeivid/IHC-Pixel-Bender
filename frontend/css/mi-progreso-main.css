@@ -759,11 +759,10 @@
 .filtro {
   flex: 1;
   min-width: 140px;
-  background: var(--card-bg);
-  border: 1px solid var(--card-border);
-  border-radius: var(--radius-card);
-  padding: 8px 12px;
-  margin-top: 10px;
+  /* Sin fondo blanco, sin bordes - transparente sobre el fondo de la página */
+  background: transparent;
+  border: none;
+  padding: 0;
 }
 
 /* Etiquetas de veredicto (solo texto, sin íconos) */
