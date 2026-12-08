@@ -612,6 +612,7 @@
 .tabla-envios {
   width: 100%;
   border-collapse: collapse;
+  table-layout: fixed;
 }
 
 .tabla-envios thead {
@@ -626,12 +627,14 @@
   color: var(--text-secondary);
   font-weight: 600;
   text-align: left;
+  overflow: hidden;
 }
 
 .tabla-envios td {
   padding: 16px 24px;
   border-bottom: 1px solid var(--card-border);
   transition: var(--transition);
+  overflow: hidden;
 }
 
 .tabla-envios tr:hover td {
@@ -642,11 +645,19 @@
   font-weight: 600;
   color: var(--text-main);
   font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 200px;
 }
 
 .tabla-envios .col-lenguaje {
   color: var(--text-secondary);
   font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100px;
 }
 
 .tabla-envios .col-veredicto .etiqueta {
@@ -658,6 +669,7 @@
   height: 24px;
   align-items: center;
   gap: 4px;
+  overflow: hidden;
 }
 
 .tabla-envios .col-veredicto .icono-pequeno {
@@ -668,6 +680,10 @@
 .tabla-envios .col-fecha {
   color: var(--text-secondary);
   font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 140px;
 }
 
 .tabla-envios .col-acion {
@@ -676,11 +692,20 @@
   font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
+  overflow: hidden;
+  max-width: 80px;
 }
 
 .tabla-envios .col-acion:hover {
   text-decoration: underline;
 }
+
+/* Column widths using table-layout: fixed */
+.col-problema { width: 20%; }
+.col-lenguaje { width: 14%; }
+.col-veredicto { width: 18%; }
+.col-fecha { width: 20%; }
+.col-acion { width: 14%; }
 
 /* Etiquetas de veredicto */
 .etiqueta-veredicto-Aceptado {
