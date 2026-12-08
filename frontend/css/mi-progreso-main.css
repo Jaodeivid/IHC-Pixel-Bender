@@ -538,6 +538,7 @@
   height: 40px;
   cursor: pointer;
   transition: var(--transition);
+  margin-top: -5px;
 }
 
 .filtro:hover {
