@@ -105,23 +105,6 @@
   font-size: 1.25rem;
 }
 
-.inicio__pendiente {
-  max-width: 1000px;
-  margin: 0 auto;
-  padding: 48px 24px;
-  display: grid;
-  justify-items: start;
-  gap: 18px;
-}
-
-.inicio__pendiente h1 {
-  color: var(--title);
-}
-
-.inicio__pendiente p {
-  color: var(--muted);
-}
-
 @media (max-width: 760px) {
   .inicio {
     padding: 38px 20px;

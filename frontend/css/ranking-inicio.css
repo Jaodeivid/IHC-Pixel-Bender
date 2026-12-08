@@ -1,0 +1,16 @@
+.inicio__pendiente {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 48px 24px;
+  display: grid;
+  justify-items: start;
+  gap: 18px;
+}
+
+.inicio__pendiente h1 {
+  color: var(--title);
+}
+
+.inicio__pendiente p {
+  color: var(--muted);
+}

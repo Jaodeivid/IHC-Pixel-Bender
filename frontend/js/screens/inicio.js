@@ -53,7 +53,7 @@ export function montarInicio(vista) {
 
 export function montarMiProgreso(vista) {
   vista.innerHTML = `
-    <main class="inicio__pendiente">
+    <main class="inicio__pendiente--progreso">
       <h1>Mi progreso</h1>
       <p>El seguimiento de problemas resueltos estará disponible próximamente.</p>
       <a class="btn" href="#/ruta-guiada">Continuar ruta guiada</a>
