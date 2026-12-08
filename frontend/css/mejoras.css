@@ -160,6 +160,18 @@ body {
   box-shadow: inset 4px 0 0 var(--brand);
 }
 
+html[data-theme='light'] .ruta-guiada__paso--completado {
+  background: #d1ede0;
+}
+
+html[data-theme='light'] .ruta-guiada__paso--completado .ruta-guiada__paso-texto strong {
+  color: #145c43;
+}
+
+html[data-theme='light'] .ruta-guiada__paso--completado .ruta-guiada__paso-texto small {
+  color: #315d50;
+}
+
 /* ---------- Editor de código: contraste correcto en claro y oscuro ---------- */
 .editor-juez__panel,
 .editor-juez,
