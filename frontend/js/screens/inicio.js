@@ -212,68 +212,67 @@ export function montarMiProgreso(vista) {
         </div>
 
         <!-- 5. Mis envíos recientes -->
-        <div class="seccion-ultimos-envios">
-          <div class="header-con filtros-contenedor">
-            <div>
-              <div class="titulo">Mis envíos recientes</div>
-              <div class="subtitulo">Revisa lo que has enviado y su resultado</div>
-            </div>
-            <div class="filtros">
-              <div class="filtro" role="button" tabindex="0">
-                <svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=""><path d="M22 3L13 14M3 14l10 11"/><circle cx="9" cy="11" r="1"/><circle cx="20" cy="11" r="1"/></svg>
-                <span class="texto">Todos los veredictos</span>
-                <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=""><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-                <div class="opciones">
-                  <div class="opcion">
-                    <span class="icono-check"></span>
-                    Todos los veredictos
-                  </div>
-                  <div class="opcion">
-                    <span class="icono-check"></span>
-                    Aceptado
-                  </div>
-                  <div class="opcion">
-                    <span class="icono-check"></span>
-                    Respuesta incorrecta
-                  </div>
-                  <div class="opcion">
-                    <span class="icono-check"></span>
-                    Tiempo excedido
-                  </div>
-                  <div class="opcion">
-                    <span class="icono-check"></span>
-                    Error de compilación
-                  </div>
+        <div class="header-con filtros-contenedor">
+          <div>
+            <div class="titulo">Mis envíos recientes</div>
+            <div class="subtitulo">Revisa lo que has enviado y su resultado</div>
+          </div>
+          <div class="filtros">
+            <div class="filtro" role="button" tabindex="0">
+              <svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=""><path d="M22 3L13 14M3 14l10 11"/><circle cx="9" cy="11" r="1"/><circle cx="20" cy="11" r="1"/></svg>
+              <span class="texto">Todos los veredictos</span>
+              <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=""><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+              <div class="opciones">
+                <div class="opcion">
+                  <span class="icono-check"></span>
+                  Todos los veredictos
+                </div>
+                <div class="opcion">
+                  <span class="icono-check"></span>
+                  Aceptado
+                </div>
+                <div class="opcion">
+                  <span class="icono-check"></span>
+                  Respuesta incorrecta
+                </div>
+                <div class="opcion">
+                  <span class="icono-check"></span>
+                  Tiempo excedido
+                </div>
+                <div class="opcion">
+                  <span class="icono-check"></span>
+                  Error de compilación
                 </div>
               </div>
+            </div>
 
-              <div class="filtro" role="button" tabindex="0">
-                <svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-                <span class="texto">Todas las fechas</span>
-                <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=""><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-                <div class="opciones">
-                  <div class="opcion">
-                    <span class="icono-check"></span>
-                    Todas las fechas
-                  </div>
-                  <div class="opcion">
-                    <span class="icono-check"></span>
-                    Hoy
-                  </div>
-                  <div class="opcion">
-                    <span class="icono-check"></span>
-                    Últimos 7 días
-                  </div>
-                  <div class="opcion">
-                    <span class="icono-check"></span>
-                    Últimos 30 días
-                  </div>
+            <div class="filtro" role="button" tabindex="0">
+              <svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              <span class="texto">Todas las fechas</span>
+              <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=""><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+              <div class="opciones">
+                <div class="opcion">
+                  <span class="icono-check"></span>
+                  Todas las fechas
+                </div>
+                <div class="opcion">
+                  <span class="icono-check"></span>
+                  Hoy
+                </div>
+                <div class="opcion">
+                  <span class="icono-check"></span>
+                  Últimos 7 días
+                </div>
+                <div class="opcion">
+                  <span class="icono-check"></span>
+                  Últimos 30 días
                 </div>
               </div>
             </div>
           </div>
+        </div>
 
-          <table class="tabla-envios">
+        <table class="tabla-envios">
             <thead>
               <tr>
                 <th>Problema</th>

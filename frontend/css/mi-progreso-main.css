@@ -518,6 +518,7 @@
   font-size: 13px;
   color: var(--text-secondary);
   margin: 4px 0 0;
+  margin-left: 15px;
 }
 
 .filtros {
@@ -707,12 +708,38 @@
 .col-fecha { width: 20%; }
 .col-acion { width: 14%; }
 
+/* --- Tabla de envíos con cuadro blanco --- */
+.tabla-envios {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+}
+
+/* Column widths using table-layout: fixed */
+.col-problema { width: 20%; }
+.col-lenguaje { width: 14%; }
+.col-veredicto { width: 18%; }
+.col-fecha { width: 20%; }
+.col-acion { width: 14%; }
+
+/* Mover etiqueta "Mis envíos recientes" 15px a la derecha (5px base + 10px adicionales) */
+.seccion-ultimos-envios .titulo {
+  margin-left: 15px;
+}
+
 /* --- Header y filtros para Mis envíos recientes --- */
 .header-con {
   display: flex;
   justify-content: space-between;
   align-items: center;
   margin-bottom: 16px;
+  /* Sin fondo blanco, sin bordes, sin recuadros - transparente sobre el fondo de la página */
+  background: transparent;
+  padding: 0;
 }
 
 .filtros-contenedor {
@@ -732,6 +759,10 @@
 .filtro {
   flex: 1;
   min-width: 140px;
+  /* Sin fondo blanco, sin bordes - transparente sobre el fondo de la página */
+  background: transparent;
+  border: none;
+  padding: 0;
 }
 
 /* Etiquetas de veredicto (solo texto, sin íconos) */
