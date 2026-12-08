@@ -336,3 +336,12 @@ html[data-theme='light'] .ruta-guiada__paso--completado .ruta-guiada__paso-texto
   border: 1px solid var(--success);
   border-radius: 10px;
 }
+
+html[data-theme='light'][data-daltonismo='on'] .ruta-guiada__paso--completado {
+  background: var(--success-bg);
+}
+
+html[data-theme='light'][data-daltonismo='on'] .ruta-guiada__paso--completado .ruta-guiada__paso-texto strong,
+html[data-theme='light'][data-daltonismo='on'] .ruta-guiada__paso--completado .ruta-guiada__paso-texto small {
+  color: var(--on-success);
+}
