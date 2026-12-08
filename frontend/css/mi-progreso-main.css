@@ -707,23 +707,51 @@
 .col-fecha { width: 20%; }
 .col-acion { width: 14%; }
 
-/* Etiquetas de veredicto */
+/* Etiquetas de veredicto (solo texto, sin íconos) */
 .etiqueta-veredicto-Aceptado {
   background: #E3F3EA;
   color: #1E7E34;
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .etiqueta-veredicto-Incorrecta {
   background: #FCE8E8;
   color: #DC2626;
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .etiqueta-veredicto-TiempoExcedido {
   background: #FFF2CF;
   color: #D97706;
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .etiqueta-veredicto-ErrorCompilacion {
   background: #FCE8E8;
   color: #DC2626;
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }

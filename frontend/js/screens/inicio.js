@@ -288,28 +288,28 @@ export function montarMiProgreso(vista) {
               <tr>
                 <td class="col-problema">4A Watermelon</td>
                 <td class="col-lenguaje">Python 3</td>
-                <td><div class="etiqueta-veredicto-etiqueta-veredicto-Aceptado"><svg class="icono-pequeno" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=""><path d="M20 6L9 12l2 4M9 12l2 4M9 12l2-4L20 6"/></svg>Aceptado</div></td>
+                <td><div class="etiqueta-veredicto-Aceptado">Aceptado</div></td>
                 <td class="col-fecha">Hoy · 10:42</td>
                 <td class="col-acion"><a href="#">Abrir</a></td>
               </tr>
               <tr>
                 <td class="col-problema">4A Watermelon</td>
                 <td class="col-lenguaje">C++17</td>
-                <td><div class="etiqueta-veredicto-etiqueta-veredicto-Incorrecta"><svg class="icono-pequeno" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=""><circle cx="18" cy="10" r="2"/><path d="M15 3H6v3h3M10 11V6"/></svg>Incorrecto</div></td>
+                <td><div class="etiqueta-veredicto-Incorrecta">Incorrecto</div></td>
                 <td class="col-fecha">Ayer · 18:16</td>
                 <td class="col-acion"><a href="#">Abrir</a></td>
               </tr>
               <tr>
                 <td class="col-problema">231A Team</td>
                 <td class="col-lenguaje">Python 3</td>
-                <td><div class="etiqueta-veredicto-etiqueta-veredicto-TiempoExcedido"><svg class="icono-pequeno" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=""><circle cx="12" cy="12" r="10"/><polyline points="12 6 18 12 12 18"/></svg>Tiempo excedido</div></td>
+                <td><div class="etiqueta-veredicto-TiempoExcedido">Tiempo excedido</div></td>
                 <td class="col-fecha">24 nov · 20:03</td>
                 <td class="col-acion"><a href="#">Abrir</a></td>
               </tr>
               <tr>
                 <td class="col-problema">4B Before an Exam</td>
                 <td class="col-lenguaje">Java 21</td>
-                <td><div class="etiqueta-veredicto-etiqueta-veredicto-ErrorCompilacion"><svg class="icono-pequeno" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=""><path d="M8 6v2h4v2M5 9h14M5 12h14M2 9l4 6h14"/></svg>Error compilación</div></td>
+                <td><div class="etiqueta-veredicto-ErrorCompilacion">Error compilación</div></td>
                 <td class="col-fecha">23 nov · 17:28</td>
                 <td class="col-acion"><a href="#">Abrir</a></td>
               </tr>
