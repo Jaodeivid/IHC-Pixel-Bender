@@ -1,15 +1,23 @@
 import { auth } from '../state.js'
 import { escaparHtml } from '../utils/escape.js'
-import { rankingWatermelon } from '../data/rankingProblemaDatos.js'
+import { obtenerRankingProblema } from '../data/rankingProblemaDatos.js'
+import { obtenerResultadoProblema } from '../services/resultadosProblemas.js'
+
+const LENGUAJES = {
+  python: 'Python 3',
+  cpp: 'C++17',
+  java: 'Java 17'
+}
 
 export function montarRankingProblema(vista, { params }) {
-  const codigo = (params[0] ?? '').toUpperCase()
+  const codigo = String(params[0] ?? '').toUpperCase()
+  const ranking = obtenerRankingProblema(codigo)
 
-  if (codigo !== '4A') {
+  if (!ranking) {
     vista.innerHTML = `
       <main class="ranking-problema">
         <h1>Ranking no disponible</h1>
-        <p>Por ahora solo está disponible el ranking de 4A · Watermelon.</p>
+        <p>No se encontró un ranking para este problema.</p>
         <a class="btn" href="#/problemas">Volver a problemas</a>
       </main>
     `
@@ -25,41 +33,23 @@ export function montarRankingProblema(vista, { params }) {
     auth.user?.email?.split('@')[0] ||
     'Aprendiz'
 
-  const lenguajes = {
-    python: 'Python 3',
-    cpp: 'C++17',
-    java: 'Java 17'
-  }
+  const resultadoGuardado = obtenerResultadoProblema(codigo)
 
-  let envioActual = null
-
-  try {
-    const guardado = JSON.parse(window.sessionStorage.getItem('editorProblema:4A') || '{}')
-
-    const veredicto = guardado.veredicto
-
-    if (veredicto?.resultado?.estado === 'accepted') {
-      const tiempos = (veredicto.resultado.pruebas ?? [])
-        .map((prueba) => prueba.tiempo)
-        .filter(Number.isFinite)
-
-      if (tiempos.length > 0) {
-        envioActual = {
+  const envioActual =
+    resultadoGuardado && Number.isFinite(resultadoGuardado.tiempo)
+      ? {
           usuario: nombreUsuario,
-          tiempo: Math.max(...tiempos),
-          lenguaje: lenguajes[veredicto.lenguaje] ?? 'Desconocido',
+          tiempo: resultadoGuardado.tiempo,
+          lenguaje: LENGUAJES[resultadoGuardado.lenguaje] ?? 'Desconocido',
           actual: true
         }
-      }
-    }
-  } catch {
-    envioActual = null
-  }
+      : null
 
-  const participantes = [
-    ...rankingWatermelon.participantes,
-    ...(envioActual ? [envioActual] : [])
-  ].sort((a, b) => a.tiempo - b.tiempo)
+  const participantes = [...ranking.participantes, ...(envioActual ? [envioActual] : [])].sort(
+    (a, b) => a.tiempo - b.tiempo
+  )
+
+  const posicionActual = participantes.findIndex((participante) => participante.actual) + 1
 
   const filas = participantes
     .map((participante, indice) => {
@@ -68,6 +58,7 @@ export function montarRankingProblema(vista, { params }) {
       const inicial = escaparHtml(participante.usuario.charAt(0).toUpperCase())
       const clase = participante.actual ? 'ranking-problema__fila-actual' : ''
       const medalla = posicion <= 3 ? 'ranking-problema__medalla' : ''
+      const lenguaje = escaparHtml(participante.lenguaje)
 
       return `
         <tr class="${clase}">
@@ -78,15 +69,24 @@ export function montarRankingProblema(vista, { params }) {
             <div class="ranking-problema__usuario">
               <span class="ranking-problema__avatar">${inicial}</span>
               <strong>${nombre}</strong>
-              ${participante.actual ? '<span class="ranking-problema__distintivo">Tu envío</span>' : ''}
+              ${
+                participante.actual
+                  ? '<span class="ranking-problema__distintivo">Tu mejor envío</span>'
+                  : ''
+              }
             </div>
           </td>
           <td>${participante.tiempo} ms</td>
-          <td><span class="ranking-problema__lenguaje">${participante.lenguaje}</span></td>
+          <td><span class="ranking-problema__lenguaje">${lenguaje}</span></td>
         </tr>
       `
     })
     .join('')
+
+  const nombreProblema = escaparHtml(ranking.nombre)
+  const categoria = escaparHtml(ranking.categoria)
+  const tituloProblema = `${codigo} ${nombreProblema}`
+  const enlaceProblema = `#/problema/${codigo}?reanudar=1`
 
   vista.innerHTML = `
     <main class="ranking-problema">
@@ -94,19 +94,19 @@ export function montarRankingProblema(vista, { params }) {
         <nav class="migas" aria-label="Ruta de navegación">
           <a href="#/problemas">Problemas</a>
           <span aria-hidden="true">/</span>
-          <a href="#/problema/4A?reanudar=1">4A Watermelon</a>
+          <a href="${enlaceProblema}">${tituloProblema}</a>
           <span aria-hidden="true">/</span>
           <span aria-current="page">Ranking</span>
         </nav>
 
-        <a class="btn btn--sm btn--ghost" href="#/problema/4A?reanudar=1">
+        <a class="btn btn--sm btn--ghost" href="${enlaceProblema}">
           ← Volver al problema
         </a>
       </div>
 
       <header class="ranking-problema__encabezado">
         <span class="ranking__etiqueta">RANKING DEL PROBLEMA</span>
-        <h1>Envíos más rápidos de 4A Watermelon</h1>
+        <h1>Envíos más rápidos de ${tituloProblema}</h1>
         <p>Compara los tiempos de las soluciones aceptadas.</p>
       </header>
 
@@ -114,13 +114,13 @@ export function montarRankingProblema(vista, { params }) {
         <div>
           <span class="ranking-problema__codigo">⌘</span>
           <div>
-            <strong>A. Watermelon</strong>
-            <p>Nivel 800 · Inicial · Matemáticas</p>
+            <strong>${tituloProblema}</strong>
+            <p>Nivel ${ranking.dificultad} · ${categoria}</p>
           </div>
         </div>
         <div class="ranking-problema__total">
-          <strong>${rankingWatermelon.enviosAceptados}</strong>
-          <span>envíos aceptados</span>
+          <strong>${participantes.length}</strong>
+          <span>envíos mostrados</span>
         </div>
       </section>
 
@@ -139,14 +139,21 @@ export function montarRankingProblema(vista, { params }) {
           </table>
         </div>
 
+        ${
+          envioActual
+            ? `<p class="ranking-problema__nota">
+                Tu mejor tiempo aceptado es de ${envioActual.tiempo} ms.
+                Ocupas la posición ${posicionActual} en esta clasificación de demostración.
+              </p>`
+            : `<p class="ranking-problema__nota">
+                Todavía no tienes una solución aceptada registrada para este problema.
+              </p>`
+        }
+
         <p class="ranking-problema__nota">
           ⓘ Los participantes de referencia son simulados.
-          ${
-            envioActual
-              ? 'Tu tiempo corresponde a una ejecución aceptada por el juez.'
-              : 'Envía una solución aceptada para comparar tu tiempo.'
-          }
-          Esta clasificación es de demostración.
+          Los tiempos de tus soluciones aceptadas proceden del juez.
+          Esta clasificación no representa posiciones oficiales de Codeforces.
         </p>
       </section>
     </main>

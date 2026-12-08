@@ -70,6 +70,12 @@ export function crearTablaRanking(participantes, usuarioActual, estadisticas, pe
 
   const numero = (valor) => new Intl.NumberFormat('es-ES').format(valor)
 
+  const tieneProblemasResueltos = estadisticas.resueltos > 0
+  const tienePosicion = tieneProblemasResueltos && estadisticas.posicion != null
+  const tituloClasificacion = tienePosicion
+    ? `Tu posición: #${numero(estadisticas.posicion)} · ${escapar(usuarioActual)}`
+    : `Sin clasificar · ${escapar(usuarioActual)}`
+
   const filas = participantes
     .map((participante, indice) => {
       const posicion = indice + 1
@@ -139,7 +145,7 @@ export function crearTablaRanking(participantes, usuarioActual, estadisticas, pe
           <span class="ranking-mi-posicion__avatar">${escapar(usuarioActual.charAt(0).toUpperCase())}</span>
           <div>
             <span class="ranking-mi-posicion__etiqueta">TU CLASIFICACIÓN</span>
-            <h3>Tu posición: #${estadisticas.posicion} · ${escapar(usuarioActual)}</h3>
+            <h3>${tituloClasificacion}</h3>
             <p>Estudiante principiante</p>
           </div>
         </div>
@@ -147,7 +153,7 @@ export function crearTablaRanking(participantes, usuarioActual, estadisticas, pe
         <div class="ranking-mi-posicion__estadisticas">
           <div>
             <strong>${estadisticas.resueltos}</strong>
-            <span>Problema resuelto</span>
+            <span>${estadisticas.resueltos === 1 ? 'Problema resuelto' : 'Problemas resueltos'}</span>
           </div>
           <div>
             <strong>${numero(estadisticas.puntos)}</strong>
@@ -156,7 +162,11 @@ export function crearTablaRanking(participantes, usuarioActual, estadisticas, pe
         </div>
 
         <div class="ranking-mi-posicion__pie">
-          <span>✓ ${escapar(estadisticas.problema)} · Completado</span>
+          ${
+            tieneProblemasResueltos
+              ? `<span>✓ ${numero(estadisticas.resueltos)} ${estadisticas.resueltos === 1 ? 'problema completado' : 'problemas completados'}</span>`
+              : '<span>Resuelve tu primer problema para entrar en la clasificación.</span>'
+          }
           <a href="#/mi-progreso">Ver mi progreso →</a>
         </div>
       </div>

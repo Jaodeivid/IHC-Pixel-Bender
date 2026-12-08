@@ -1,5 +1,6 @@
 import { escaparHtml } from '../utils/escape.js'
 import { evaluarCodigo } from '../services/juezService.js'
+import { registrarResultadoProblema } from '../services/resultadosProblemas.js'
 
 const LENGUAJES = {
   python: {
@@ -134,7 +135,6 @@ export function crearEditorProblema({ data, titulo, casos, soluciones, contenido
 
       <div class="codigo-resuelto__cabecera">
         <button type="button" class="btn btn--sm btn--ghost" data-ruta-accion="ejecutar" ${ejemplo ? '' : 'disabled'}>▶ Ejecutar ejemplo</button>
-        <button type="button" class="btn btn--sm" data-ruta-accion="enviar" ${ejemplo ? '' : 'disabled'}>Enviar al juez</button>
       </div>
 
       <details class="ejemplo ejemplo--plegable consola" id="resultadoEjecucion">
@@ -244,6 +244,7 @@ export function crearEditorProblema({ data, titulo, casos, soluciones, contenido
   const guardarVeredicto = (lenguaje, resultado) => {
     veredicto = { lenguaje, resultado }
     guardar()
+    registrarResultadoProblema(data.code, lenguaje, resultado)
   }
 
   return {

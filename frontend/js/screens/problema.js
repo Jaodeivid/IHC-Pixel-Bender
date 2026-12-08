@@ -80,16 +80,6 @@ const limpiarProgresoRuta = (claveRuta) => {
   }
 }
 
-const FICHAS_ABIERTAS = [
-  'Entrada',
-  'Salida',
-  'Ejemplo 1',
-  'Condiciones del problema',
-  'Estrategia',
-  'Prueba de ejemplo',
-  'Resultados de las pruebas'
-]
-
 /** Convierte cada bloque "ejemplo" en una sección plegable (progressive disclosure, Nielsen #6). */
 const hacerPlegables = (raiz) => {
   raiz?.querySelectorAll('section.ejemplo').forEach((sec) => {
@@ -134,6 +124,37 @@ export function montarProblema(vista, { params }) {
   })
   vista.insertAdjacentHTML('beforeend', crearModalSalirRuta())
   const modalSalir = vista.querySelector('.modal-salir-ruta')
+  let destinoSalida = '#/ruta-guiada'
+  const limpiarIntercepcion = () => {
+    document.removeEventListener('click', interceptarNavegacion, true)
+    window.removeEventListener('hashchange', verificarSalida)
+  }
+
+  const interceptarNavegacion = (evento) => {
+    if (!main.isConnected) {
+      limpiarIntercepcion()
+      return
+    }
+
+    const enlace = evento.target.closest('#nav a[href^="#/"]')
+    if (!enlace) return
+
+    evento.preventDefault()
+    destinoSalida = enlace.getAttribute('href')
+
+    if (!modalSalir.open) {
+      modalSalir.showModal()
+    }
+  }
+
+  const verificarSalida = () => {
+    if (!main.isConnected) {
+      limpiarIntercepcion()
+    }
+  }
+
+  document.addEventListener('click', interceptarNavegacion, true)
+  window.addEventListener('hashchange', verificarSalida)
 
   modalSalir.addEventListener('click', (evento) => {
     const accion = evento.target.closest('[data-modal-accion]')?.dataset.modalAccion
@@ -182,9 +203,11 @@ export function montarProblema(vista, { params }) {
       const claveProgresoRuta = CLAVE_RUTA(data.code.toUpperCase())
       modalSalir.addEventListener('click', (evento) => {
         if (evento.target.closest('[data-modal-accion="guardar"]')) {
+          guardarEstadoActual()
           modalSalir.close()
           transicionPendiente = null
-          window.location.hash = '#/ruta-guiada'
+          limpiarIntercepcion()
+          window.location.hash = destinoSalida
         }
       })
       const lenguajeInicial = 'python'
@@ -209,7 +232,7 @@ export function montarProblema(vista, { params }) {
       let pasoActual =
         seccion === 'solucion' ? progresoRuta.pasoSolucion : progresoRuta.pasoEnunciado
 
-      const reanudarRuta = window.location.hash.includes('reanudar=1')
+      const reanudarRuta = mostrarRuta && progresoGuardado !== null
 
       if (mostrarRuta && reanudarRuta && progresoGuardado && pasoTransicion === null) {
         const pasoGuardado = Math.min(progresoRuta.ultimoPaso, maximoPaso)
@@ -796,6 +819,7 @@ export function montarProblema(vista, { params }) {
 
         if (accion === 'salir') {
           guardarEstadoActual()
+          destinoSalida = '#/ruta-guiada'
           modalSalir.showModal()
           return
         }
