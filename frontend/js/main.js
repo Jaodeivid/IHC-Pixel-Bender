@@ -22,6 +22,7 @@ import { montarRutaGuiadaInicio } from './screens/rutaGuiadaInicio.js'
 import { crearFooter } from './components/footer.js'
 import { montarRanking } from './screens/ranking.js'
 import { montarRankingProblema } from './screens/rankingProblema.js'
+import { limpiarComentariosSesion } from './services/discusionService.js'
 
 const app = document.getElementById('app')
 const footer = document.getElementById('footer')
@@ -81,6 +82,7 @@ if (!estaConfigurado) {
 
   const cerrarSesion = async () => {
     await logout()
+    limpiarComentariosSesion()
     navegar('login')
   }
 
