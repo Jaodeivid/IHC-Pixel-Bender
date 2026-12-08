@@ -527,9 +527,6 @@ export function montarProblema(vista, { params }) {
                 Puedes ejecutar tu código y revisar el veredicto mediante la ruta guiada.
               </p>
 
-              <a class="btn btn--sm btn--ghost" href="#/problemas">
-                Volver a problemas
-              </a>
             </div>
           </details>
 
