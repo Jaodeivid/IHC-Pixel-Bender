@@ -1,5 +1,10 @@
 import { HERO } from '../data/hero.js'
-import { obtenerEstadisticasProblemas } from '../services/resultadosProblemas.js'
+import {
+  obtenerProgreso,
+  obtenerEnvios
+} from '../services/progresoService.js'
+
+import { escaparHtml } from '../utils/escape.js'
 
 export function montarInicio(vista) {
   const pasos = [
@@ -53,13 +58,23 @@ export function montarInicio(vista) {
 }
 
 export function montarMiProgreso(vista) {
-  const { resueltos } = obtenerEstadisticasProblemas()
+  const progreso = obtenerProgreso()
+  const envios = obtenerEnvios()
+
+  const {
+    resueltos,
+    nivelActual,
+    nivelSiguiente,
+    avanceNivel,
+    porcentaje
+  } = progreso
 
   const problemasPorNivel = 5
-  const nivelActual = Math.floor(resueltos / problemasPorNivel) + 1
-  const nivelSiguiente = nivelActual + 1
-  const avanceNivel = resueltos % problemasPorNivel
-  const porcentaje = (avanceNivel / problemasPorNivel) * 100
+
+  if (resueltos === 0) {
+    montarProgresoVacio(vista)
+    return
+  }
 
   vista.innerHTML = `
     <section class="mi-progreso-page">
@@ -152,42 +167,32 @@ export function montarMiProgreso(vista) {
               </div>
               <span class="etiqueta-contador">8 envíos</span>
             </div>
-            <div class="dias-semana">
-              <div class="dia dia-dia-actual" data-dia="Lun">
-                <span class="abreviatura">Lun</span>
-                <span class="cantidad">1</span>
-                <div class="barra-dia"><div class="relleno"></div></div>
-              </div>
-              <div class="dia" data-dia="Mar">
-                <span class="abreviatura">Mar</span>
-                <span class="cantidad">2</span>
-                <div class="barra-dia"><div class="relleno"></div></div>
-              </div>
-              <div class="dia" data-dia="Mié">
-                <span class="abreviatura">Mié</span>
-                <span class="cantidad">1</span>
-                <div class="barra-dia"><div class="relleno"></div></div>
-              </div>
-              <div class="dia" data-dia="Jue">
-                <span class="abreviatura">Jue</span>
-                <span class="cantidad">0</span>
-                <div class="barra-dia"><div class="relleno"></div></div>
-              </div>
-              <div class="dia" data-dia="Vie">
-                <span class="abreviatura">Vie</span>
-                <span class="cantidad">2</span>
-                <div class="barra-dia"><div class="relleno"></div></div>
-              </div>
-              <div class="dia" data-dia="Sáb">
-                <span class="abreviatura">Sáb</span>
-                <span class="cantidad">1</span>
-                <div class="barra-dia"><div class="relleno"></div></div>
-              </div>
-              <div class="dia" data-dia="Dom">
-                <span class="abreviatura">Dom</span>
-                <span class="cantidad">1</span>
-                <div class="barra-dia"><div class="relleno"></div></div>
-              </div>
+            
+<div class="dias-semana">
+  ${progreso.actividad.map(dia => `
+    <div
+      class="dia ${dia.actual ? 'dia-dia-actual' : ''}"
+      data-dia="${dia.dia}"
+    >
+      <span class="abreviatura">${dia.dia}</span>
+      <span class="cantidad">${dia.cantidad}</span>
+
+      <div class="barra-dia">
+        <div
+          class="relleno"
+          style="height: ${
+            dia.cantidad /
+            Math.max(
+              1,
+              ...progreso.actividad.map(d => d.cantidad)
+            ) * 100
+          }%"
+        ></div>
+      </div>
+    </div>
+  `).join('')}
+</div>
+
             </div>
           </div>
 
@@ -205,7 +210,9 @@ export function montarMiProgreso(vista) {
                 <svg class="icono-medalla" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=""><path d="M12 2L4 7l8 5 8-5-8-5z"/><path d="M4 7h16"/><circle cx="12" cy="17" r="2"/></svg>
                 <div class="info">
                   <div class="titulo-insignia">Primer problema</div>
-                  <div class="subtitulo-insignia">Resuelto el 21 de noviembre</div>
+                  <div class="subtitulo-insignia">
+  Resuelto el ${progreso.primerProblema.toLocaleDateString('es-BO')}
+</div>
                 </div>
                 <span class="etiqueta-estado etiqueta-estado-desbloqueada">Desbloqueada</span>
               </div>
@@ -214,9 +221,20 @@ export function montarMiProgreso(vista) {
                 <svg class="icono-candado" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=""><path d="M14.7 6.3a1 1 0 0 1 1.4 1.4l1.6 1.6a1 1 0 0 1-1.4 1.4L15 7.7a1 1 0 0 1-2 0 1 1 0 0 1 0-2.8l1.6-1.6z"/><path d="M1 1a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 1 0 0-2V2a1 1 0 0 0-1-1H2z"/><path d="M6 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0z"/></svg>
                 <div class="info">
                   <div class="titulo-insignia">3 días seguidos</div>
-                  <div class="subtitulo-insignia">Te falta 1 día · 2 de 3</div>
+                  <div class="subtitulo-insignia">
+  ${progreso.insigniaRacha
+    ? 'Objetivo alcanzado'
+    : `Días consecutivos: ${progreso.mejorRacha} de 3`
+  }
+</div>
                 </div>
-                <span class="etiqueta-estado etiqueta-estado-bloqueada">Bloqueada</span>
+                <span class="etiqueta-estado ${
+  progreso.insigniaRacha
+    ? 'etiqueta-estado-desbloqueada'
+    : 'etiqueta-estado-bloqueada'
+}">
+  ${progreso.insigniaRacha ? 'Desbloqueada' : 'Bloqueada'}
+</span>
               </div>
             </div>
           </div>
@@ -293,36 +311,53 @@ export function montarMiProgreso(vista) {
                 <th></th>
               </tr>
             </thead>
-            <tbody>
-              <tr>
-                <td class="col-problema">4A Watermelon</td>
-                <td class="col-lenguaje">Python 3</td>
-                <td><div class="etiqueta-veredicto-Aceptado">Aceptado</div></td>
-                <td class="col-fecha">Hoy · 10:42</td>
-                <td class="col-acion"><a href="#">Abrir</a></td>
-              </tr>
-              <tr>
-                <td class="col-problema">4A Watermelon</td>
-                <td class="col-lenguaje">C++17</td>
-                <td><div class="etiqueta-veredicto-Incorrecta">Incorrecto</div></td>
-                <td class="col-fecha">Ayer · 18:16</td>
-                <td class="col-acion"><a href="#">Abrir</a></td>
-              </tr>
-              <tr>
-                <td class="col-problema">231A Team</td>
-                <td class="col-lenguaje">Python 3</td>
-                <td><div class="etiqueta-veredicto-TiempoExcedido">Tiempo excedido</div></td>
-                <td class="col-fecha">24 nov · 20:03</td>
-                <td class="col-acion"><a href="#">Abrir</a></td>
-              </tr>
-              <tr>
-                <td class="col-problema">4B Before an Exam</td>
-                <td class="col-lenguaje">Java 21</td>
-                <td><div class="etiqueta-veredicto-ErrorCompilacion">Error compilación</div></td>
-                <td class="col-fecha">23 nov · 17:28</td>
-                <td class="col-acion"><a href="#">Abrir</a></td>
-              </tr>
-            </tbody>
+            
+<tbody>
+  ${envios.map(envio => {
+    const veredictos = {
+      accepted: ['Aceptado', 'Aceptado'],
+      wrong_answer: ['Incorrecto', 'Incorrecta'],
+      time_limit: ['Tiempo excedido', 'TiempoExcedido'],
+      compilation_error: ['Error compilación', 'ErrorCompilacion'],
+      runtime_error: ['Error de ejecución', 'Incorrecta']
+    }
+
+    const [texto, clase] = veredictos[envio.veredicto]
+      ?? ['Error de evaluación', 'Incorrecta']
+
+    return `
+      <tr>
+        <td class="col-problema">
+          ${escaparHtml(envio.problema)}
+        </td>
+
+        <td class="col-lenguaje">
+          ${escaparHtml(envio.lenguaje)}
+        </td>
+
+        <td>
+          <div class="etiqueta-veredicto-${clase}">
+            ${texto}
+          </div>
+        </td>
+
+        <td class="col-fecha">
+          ${envio.fecha.toLocaleDateString('es-BO')}
+          ·
+          ${envio.fecha.toLocaleTimeString('es-BO', {
+            hour: '2-digit',
+            minute: '2-digit'
+          })}
+        </td>
+
+        <td class="col-acion">
+          <a href="#" data-envio-id="${envio.id}">Abrir</a>
+        </td>
+      </tr>
+    `
+  }).join('')}
+</tbody>
+
           </table>
         </div>
       </div>

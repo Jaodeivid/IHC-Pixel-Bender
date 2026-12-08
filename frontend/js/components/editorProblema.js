@@ -1,6 +1,10 @@
 import { escaparHtml } from '../utils/escape.js'
 import { evaluarCodigo } from '../services/juezService.js'
 import { registrarResultadoProblema } from '../services/resultadosProblemas.js'
+import {
+  registrarEnvio,
+  obtenerSesionProgreso
+} from '../services/progresoService.js'
 
 const LENGUAJES = {
   python: {
@@ -241,11 +245,27 @@ export function crearEditorProblema({ data, titulo, casos, soluciones, contenido
   const ejecutar = (lenguaje, codigo, enviar) =>
     evaluarCodigo(lenguaje, codigo, enviar ? casos : casos.slice(0, 1), data.time_limit_ms)
 
-  const guardarVeredicto = (lenguaje, resultado) => {
-    veredicto = { lenguaje, resultado }
-    guardar()
-    registrarResultadoProblema(data.code, lenguaje, resultado)
-  }
+  const guardarVeredicto = (
+  lenguaje,
+  resultado,
+  codigoFuente,
+  sesionEnvio
+) => {
+  if (sesionEnvio !== obtenerSesionProgreso()) return
+
+  veredicto = { lenguaje, resultado }
+  guardar()
+
+  registrarResultadoProblema(data.code, lenguaje, resultado)
+
+  registrarEnvio({
+    codigo: data.code,
+    problema: titulo,
+    lenguaje: nombreLenguaje(lenguaje),
+    veredicto: resultado.estado,
+    codigoFuente
+  }, sesionEnvio)
+}
 
   return {
     renderizarEditor,

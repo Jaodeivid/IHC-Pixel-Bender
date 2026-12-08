@@ -10,6 +10,7 @@ import {
 } from '../data/problemasContenidoEstatico.js'
 import { crearModalSalirRuta } from '../components/modalSalirRuta.js'
 import { crearCargaProblema, crearErrorProblema } from '../components/estadosProblema.js'
+import { obtenerSesionProgreso } from '../services/progresoService.js'
 
 const TABS = [
   { id: '', etiqueta: 'Enunciado' },
@@ -731,12 +732,26 @@ export function montarProblema(vista, { params }) {
         )
 
         try {
-          const resultado = await editor.ejecutar(lenguaje, codigoFuente, enviar)
-          if (!main.isConnected) return
-          if (enviar) {
-            editor.guardarVeredicto(lenguaje, resultado)
-            actualizarPaso(5)
-          } else {
+          const sesionEnvio = obtenerSesionProgreso()
+
+const resultado = await editor.ejecutar(
+  lenguaje,
+  codigoFuente,
+  enviar
+)
+
+if (!main.isConnected) return
+
+if (enviar) {
+  editor.guardarVeredicto(
+    lenguaje,
+    resultado,
+    codigoFuente,
+    sesionEnvio
+  )
+
+  actualizarPaso(5)
+} else {
             mostrarEnConsola(
               editor.resultadoHtml(resultado),
               resultado.pruebas[0].estado === 'accepted' ? '✓ Correcto' : '✕ Revisar',
